@@ -45,6 +45,9 @@ let capacity_witness : capacity_checked_intent selected_profile candidate_intent
 let latency_witness : latency_checked_intent selected_profile candidate_intent =
   mk_latency_checked selected_profile candidate_intent
 
+let load_latency_witness : load_latency_checked_intent selected_profile candidate_intent =
+  mk_load_latency_checked selected_profile candidate_intent
+
 let policy_witness : policy_checked_intent selected_profile candidate_intent =
   mk_policy_checked selected_profile candidate_intent
 

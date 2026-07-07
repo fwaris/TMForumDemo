@@ -213,6 +213,22 @@ module IntentAdmission =
         | CriticalCareStandard -> 15
         | UnsupportedProfile -> 0
 
+    let private maxLatencyBound profile =
+        match profile with
+        | LiveBroadcastSilver -> 120
+        | LiveBroadcastGold -> 80
+        | CriticalCareAssured -> 40
+        | CriticalCareStandard -> 60
+        | UnsupportedProfile -> 0
+
+    let private latencyPressureBudget profile =
+        match profile with
+        | LiveBroadcastSilver -> 7200
+        | LiveBroadcastGold -> 12000
+        | CriticalCareAssured -> 2400
+        | CriticalCareStandard -> 2700
+        | UnsupportedProfile -> 0
+
     let private providerWindowOk intent =
         match intent.ScenarioFamily, intent.StartHour, intent.EndHour with
         | LiveBroadcast, Some startHour, Some endHour -> startHour >= 6 && endHour <= 23
@@ -301,7 +317,7 @@ module IntentAdmission =
                         || not (reportingOk profile intent)
                         ||
                            match intent.PrimaryDeviceCount with
-                           | Some value -> value > maxPrimaryDevices profile
+                           | Some value -> value < 1 || value > maxPrimaryDevices profile
                            | None -> true
                         ||
                            match intent.AuxiliaryEndpointCount with
@@ -311,8 +327,15 @@ module IntentAdmission =
 
                     let latencyFails =
                         match intent.MaxLatencyMs with
-                        | Some value -> value < minLatencyBound profile
+                        | Some value -> value < minLatencyBound profile || value > maxLatencyBound profile
                         | None -> true
+
+                    let loadLatencyFails =
+                        match intent.PrimaryDeviceCount, intent.MaxLatencyMs with
+                        | Some devices, Some latency when latency >= minLatencyBound profile && latency <= maxLatencyBound profile ->
+                            let pressure = devices * (maxLatencyBound profile - latency)
+                            pressure > latencyPressureBudget profile
+                        | _ -> true
 
                     let policyFails =
                         not intent.ImmediateDegradationAlerts
@@ -324,6 +347,8 @@ module IntentAdmission =
                         Some "capacity_checked_intent"
                     else if latencyFails then
                         Some "latency_checked_intent"
+                    else if loadLatencyFails then
+                        Some "load_latency_checked_intent"
                     else if policyFails then
                         Some "policy_checked_intent"
                     else
@@ -1290,6 +1315,9 @@ let capacity_witness : ProviderIntentAdmission.capacity_checked_intent selected_
 
 let latency_witness : ProviderIntentAdmission.latency_checked_intent selected_profile {candidateTerm} =
   ProviderIntentAdmission.mk_latency_checked selected_profile {candidateTerm}
+
+let load_latency_witness : ProviderIntentAdmission.load_latency_checked_intent selected_profile {candidateTerm} =
+  ProviderIntentAdmission.mk_load_latency_checked selected_profile {candidateTerm}
 
 let policy_witness : ProviderIntentAdmission.policy_checked_intent selected_profile {candidateTerm} =
   ProviderIntentAdmission.mk_policy_checked selected_profile {candidateTerm}

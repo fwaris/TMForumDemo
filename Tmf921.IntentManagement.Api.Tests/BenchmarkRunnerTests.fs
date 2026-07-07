@@ -6,11 +6,11 @@ open Tmf921.IntentManagement.Api
 
 type BenchmarkRunnerTests() =
     [<Fact>]
-    member _.``Default benchmark manifest contains 140 prompts``() =
+    member _.``Default benchmark manifest contains 160 prompts``() =
         let manifest = BenchmarkRunner.defaultManifest ()
 
-        Assert.Equal(140, manifest.PromptCount)
-        Assert.Equal(140, manifest.Prompts.Length)
+        Assert.Equal(160, manifest.PromptCount)
+        Assert.Equal(160, manifest.Prompts.Length)
 
     [<Fact>]
     member _.``Default benchmark manifest emits 10 prompts per scenario``() =

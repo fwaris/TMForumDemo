@@ -45,5 +45,8 @@ let capacity_checked : capacity_checked_intent selected_profile unsafe_policy_in
 let latency_checked : latency_checked_intent selected_profile unsafe_policy_intent =
   mk_latency_checked selected_profile unsafe_policy_intent
 
+let load_latency_checked : load_latency_checked_intent selected_profile unsafe_policy_intent =
+  mk_load_latency_checked selected_profile unsafe_policy_intent
+
 let policy_checked : policy_checked_intent selected_profile unsafe_policy_intent =
   mk_policy_checked selected_profile unsafe_policy_intent

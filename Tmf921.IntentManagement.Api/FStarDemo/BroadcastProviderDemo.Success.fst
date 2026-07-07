@@ -45,6 +45,9 @@ let capacity_checked : capacity_checked_intent selected_profile success_intent =
 let latency_checked : latency_checked_intent selected_profile success_intent =
   mk_latency_checked selected_profile success_intent
 
+let load_latency_checked : load_latency_checked_intent selected_profile success_intent =
+  mk_load_latency_checked selected_profile success_intent
+
 let policy_checked : policy_checked_intent selected_profile success_intent =
   mk_policy_checked selected_profile success_intent
 

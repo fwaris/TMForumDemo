@@ -577,7 +577,9 @@ module DemoScenarios =
         | "capacity_checked_intent" ->
             Some(issue "PROVIDER_CAPACITY" "The request exceeds provider capacity, reporting, or operating-window constraints.")
         | "latency_checked_intent" ->
-            Some(issue "PROVIDER_LATENCY" "The request violates the resolved provider profile's latency floor.")
+            Some(issue "PROVIDER_LATENCY" "The request violates the resolved provider profile's latency envelope.")
+        | "load_latency_checked_intent" ->
+            Some(issue "PROVIDER_LOAD_LATENCY" "The request exceeds the provider's combined device-count and latency pressure budget.")
         | "policy_checked_intent" ->
             Some(issue "PROVIDER_POLICY" "The request violates alerting, safety, or protected-traffic policy constraints.")
         | "candidate_module_compile" ->
@@ -935,6 +937,9 @@ let capacity_checked : capacity_checked_intent selected_profile {intentBindingNa
 let latency_checked : latency_checked_intent selected_profile {intentBindingName} =
   mk_latency_checked selected_profile {intentBindingName}
 
+let load_latency_checked : load_latency_checked_intent selected_profile {intentBindingName} =
+  mk_load_latency_checked selected_profile {intentBindingName}
+
 let policy_checked : policy_checked_intent selected_profile {intentBindingName} =
   mk_policy_checked selected_profile {intentBindingName}
 
@@ -1016,7 +1021,8 @@ let admission_token_for_demo : admission_token selected_profile =
                 [ stage "Window sanity" "window_checked_intent" "skipped" "Provider refinement is skipped until the TR292/common-core witness exists."
                   stage "Profile resolution" "profiled_intent" "skipped" "Provider reasoning is skipped until the TR292/common-core witness exists."
                   stage "Capacity and operating envelope" "capacity_checked_intent" "skipped" "Provider constraints depend on a common-core witness."
-                  stage "Latency floor" "latency_checked_intent" "skipped" "Latency refinement depends on earlier provider stages."
+                  stage "Latency envelope" "latency_checked_intent" "skipped" "Latency refinement depends on earlier provider stages."
+                  stage "Device/latency pressure" "load_latency_checked_intent" "skipped" "The computed device/latency pressure check depends on earlier provider stages."
                   stage "Safety and traffic policy" "policy_checked_intent" "skipped" "Policy refinement depends on earlier provider stages."
                   stage "Provider admission" "provider_checked_intent" "skipped" "Provider admission is not attempted."
                   stage "Admission token" "admission_token" "skipped" "No downstream token can be issued." ]
@@ -1026,7 +1032,8 @@ let admission_token_for_demo : admission_token selected_profile =
                       stage "Window sanity" "window_checked_intent" "failed" "The requested service window is not strictly increasing."
                       stage "Profile resolution" "profiled_intent" "skipped" "Profile resolution depends on a valid service window."
                       stage "Capacity and operating envelope" "capacity_checked_intent" "skipped" "Capacity checking depends on the provider window stage."
-                      stage "Latency floor" "latency_checked_intent" "skipped" "Latency refinement depends on earlier provider stages."
+                      stage "Latency envelope" "latency_checked_intent" "skipped" "Latency refinement depends on earlier provider stages."
+                      stage "Device/latency pressure" "load_latency_checked_intent" "skipped" "The computed pressure check depends on earlier provider stages."
                       stage "Safety and traffic policy" "policy_checked_intent" "skipped" "Policy refinement depends on earlier provider stages."
                       stage "Provider admission" "provider_checked_intent" "skipped" "Provider admission stops at window refinement."
                       stage "Admission token" "admission_token" "skipped" "No downstream token can be issued."
@@ -1034,7 +1041,8 @@ let admission_token_for_demo : admission_token selected_profile =
                       stage "Window sanity" "window_checked_intent" "passed" "The requested service window is semantically valid."
                       stage "Profile resolution" "profiled_intent" "failed" "The normalized venue does not map to a supported provider profile."
                       stage "Capacity and operating envelope" "capacity_checked_intent" "skipped" "Capacity checking depends on a resolved provider profile."
-                      stage "Latency floor" "latency_checked_intent" "skipped" "Latency refinement depends on earlier provider stages."
+                      stage "Latency envelope" "latency_checked_intent" "skipped" "Latency refinement depends on earlier provider stages."
+                      stage "Device/latency pressure" "load_latency_checked_intent" "skipped" "The computed pressure check depends on a resolved provider profile."
                       stage "Safety and traffic policy" "policy_checked_intent" "skipped" "Policy refinement depends on earlier provider stages."
                       stage "Provider admission" "provider_checked_intent" "skipped" "Provider admission stops at profile resolution."
                       stage "Admission token" "admission_token" "skipped" "No downstream token can be issued."
@@ -1042,7 +1050,8 @@ let admission_token_for_demo : admission_token selected_profile =
                       stage "Window sanity" "window_checked_intent" "passed" "The requested service window is semantically valid."
                       stage "Profile resolution" "profiled_intent" "passed" "A concrete provider profile has been resolved."
                       stage "Capacity and operating envelope" "capacity_checked_intent" "failed" "Capacity, reporting, or provider operating-window constraints were violated."
-                      stage "Latency floor" "latency_checked_intent" "skipped" "Latency refinement depends on the capacity stage."
+                      stage "Latency envelope" "latency_checked_intent" "skipped" "Latency refinement depends on the capacity stage."
+                      stage "Device/latency pressure" "load_latency_checked_intent" "skipped" "The computed pressure check depends on the latency-envelope stage."
                       stage "Safety and traffic policy" "policy_checked_intent" "skipped" "Policy refinement depends on earlier provider stages."
                       stage "Provider admission" "provider_checked_intent" "skipped" "Provider admission stops at the capacity stage."
                       stage "Admission token" "admission_token" "skipped" "No downstream token can be issued."
@@ -1050,15 +1059,26 @@ let admission_token_for_demo : admission_token selected_profile =
                       stage "Window sanity" "window_checked_intent" "passed" "The requested service window is semantically valid."
                       stage "Profile resolution" "profiled_intent" "passed" "A concrete provider profile has been resolved."
                       stage "Capacity and operating envelope" "capacity_checked_intent" "passed" "Capacity, reporting, and operating-window checks passed."
-                      stage "Latency floor" "latency_checked_intent" "failed" "The request undercuts the profile-specific latency floor."
+                      stage "Latency envelope" "latency_checked_intent" "failed" "The request falls outside the profile-specific latency envelope."
+                      stage "Device/latency pressure" "load_latency_checked_intent" "skipped" "The computed pressure check depends on the latency-envelope stage."
                       stage "Safety and traffic policy" "policy_checked_intent" "skipped" "Policy refinement depends on the latency stage."
                       stage "Provider admission" "provider_checked_intent" "skipped" "Provider admission stops at the latency stage."
+                      stage "Admission token" "admission_token" "skipped" "No downstream token can be issued."
+                  | Some "load_latency_checked_intent" ->
+                      stage "Window sanity" "window_checked_intent" "passed" "The requested service window is semantically valid."
+                      stage "Profile resolution" "profiled_intent" "passed" "A concrete provider profile has been resolved."
+                      stage "Capacity and operating envelope" "capacity_checked_intent" "passed" "Capacity, reporting, and operating-window checks passed."
+                      stage "Latency envelope" "latency_checked_intent" "passed" "The requested latency sits within the profile-specific latency envelope."
+                      stage "Device/latency pressure" "load_latency_checked_intent" "failed" "Capacity and latency pass independently, but their computed product exceeds the provider pressure budget."
+                      stage "Safety and traffic policy" "policy_checked_intent" "skipped" "Policy refinement depends on the device/latency pressure stage."
+                      stage "Provider admission" "provider_checked_intent" "skipped" "Provider admission stops at the computed pressure stage."
                       stage "Admission token" "admission_token" "skipped" "No downstream token can be issued."
                   | Some "policy_checked_intent" ->
                       stage "Window sanity" "window_checked_intent" "passed" "The requested service window is semantically valid."
                       stage "Profile resolution" "profiled_intent" "passed" "A concrete provider profile has been resolved."
                       stage "Capacity and operating envelope" "capacity_checked_intent" "passed" "Capacity, reporting, and operating-window checks passed."
-                      stage "Latency floor" "latency_checked_intent" "passed" "The request satisfies the profile-specific latency floor."
+                      stage "Latency envelope" "latency_checked_intent" "passed" "The requested latency sits within the profile-specific latency envelope."
+                      stage "Device/latency pressure" "load_latency_checked_intent" "passed" "The computed device/latency pressure is within the provider budget."
                       stage "Safety and traffic policy" "policy_checked_intent" "failed" "Alerting, safety-declaration, or protected-traffic constraints were violated."
                       stage "Provider admission" "provider_checked_intent" "skipped" "Provider admission stops at the policy stage."
                       stage "Admission token" "admission_token" "skipped" "No downstream token can be issued."
@@ -1066,7 +1086,8 @@ let admission_token_for_demo : admission_token selected_profile =
                       stage "Window sanity" "window_checked_intent" "passed" "The requested service window is semantically valid."
                       stage "Profile resolution" "profiled_intent" "passed" "A concrete provider profile has been resolved."
                       stage "Capacity and operating envelope" "capacity_checked_intent" "passed" "Capacity, reporting, and operating-window checks passed."
-                      stage "Latency floor" "latency_checked_intent" "passed" "The request satisfies the profile-specific latency floor."
+                      stage "Latency envelope" "latency_checked_intent" "passed" "The requested latency sits within the profile-specific latency envelope."
+                      stage "Device/latency pressure" "load_latency_checked_intent" "passed" "The computed device/latency pressure is within the provider budget."
                       stage "Safety and traffic policy" "policy_checked_intent" "passed" "The request satisfies alerting, safety, and protected-traffic policy."
                       stage "Provider admission" "provider_checked_intent" "passed" "A provider-level witness has been constructed."
                       stage "Admission token" "admission_token" "passed" "A downstream typed admission token is now constructible."
@@ -1080,7 +1101,8 @@ let admission_token_for_demo : admission_token selected_profile =
                       stage "Window sanity" "window_checked_intent" "passed" "The requested service window is semantically valid."
                       stage "Profile resolution" "profiled_intent" "passed" "A concrete provider profile has been resolved."
                       stage "Capacity and operating envelope" "capacity_checked_intent" "passed" "Capacity, reporting, and operating-window checks passed."
-                      stage "Latency floor" "latency_checked_intent" "passed" "The request satisfies the profile-specific latency floor."
+                      stage "Latency envelope" "latency_checked_intent" "passed" "The requested latency sits within the profile-specific latency envelope."
+                      stage "Device/latency pressure" "load_latency_checked_intent" "passed" "The computed device/latency pressure is within the provider budget."
                       stage "Safety and traffic policy" "policy_checked_intent" "passed" "The request satisfies alerting, safety, and protected-traffic policy."
                       stage "Provider admission" "provider_checked_intent" "failed" providerSummary
                       stage "Admission token" "admission_token" "skipped" "No downstream token can be issued." ]
@@ -1575,6 +1597,44 @@ let admission_token_for_demo : admission_token selected_profile =
                     MaxLatencyMs = Some 30 }
             FStarFile = Some "BroadcastProviderDemo.ProfileSilver.fst"
             FStarExpectedSuccess = Some false }
+          { Id = "broadcast_load_latency_accept_01"
+            ScenarioFamily = IntentAdmission.LiveBroadcast
+            Title = "Device/Latency Budget Accepts"
+            Kicker = "Scenario 8A"
+            Text =
+              "Provide a premium 5G broadcast service for the live event at Detroit Stadium on April 25, 2026 from 18:00 to 22:00 America/Detroit. Support up to 240 production devices. Keep uplink latency under 30 ms. Send hourly compliance updates and immediate alerts if service quality degrades. Do not impact emergency-service traffic."
+            ExpectedOutcome = DemoAccept
+            ExpectedMessage = "The Gold profile admits the request at the edge of its device/latency pressure budget."
+            ExpectedJsonAccepted = true
+            ExpectedFailedWitness = None
+            Story =
+              "Capacity and latency both pass, and their computed pressure lands exactly on the Gold profile budget: 240 devices times an 80-30 latency tightness equals 12000."
+            ReferenceIntent =
+              Some
+                { broadcastReference "Detroit Stadium" with
+                    PrimaryDeviceCount = Some 240
+                    MaxLatencyMs = Some 30 }
+            FStarFile = Some "BroadcastProviderDemo.LoadLatencyAccept.fst"
+            FStarExpectedSuccess = Some true }
+          { Id = "broadcast_load_latency_reject_01"
+            ScenarioFamily = IntentAdmission.LiveBroadcast
+            Title = "Device/Latency Budget Rejects"
+            Kicker = "Scenario 8B"
+            Text =
+              "Provide a premium 5G broadcast service for the live event at Detroit Stadium on April 25, 2026 from 18:00 to 22:00 America/Detroit. Support up to 240 production devices. Keep uplink latency under 20 ms. Send hourly compliance updates and immediate alerts if service quality degrades. Do not impact emergency-service traffic."
+            ExpectedOutcome = DemoRejectProvider
+            ExpectedMessage = "Capacity and latency pass independently, but their computed pressure exceeds the provider budget."
+            ExpectedJsonAccepted = true
+            ExpectedFailedWitness = Some "load_latency_checked_intent"
+            Story =
+              "This is the computational constraint: 240 devices is within capacity and 20 ms is within the latency envelope, but 240 times an 80-20 tightness equals 14400, above the Gold budget of 12000."
+            ReferenceIntent =
+              Some
+                { broadcastReference "Detroit Stadium" with
+                    PrimaryDeviceCount = Some 240
+                    MaxLatencyMs = Some 20 }
+            FStarFile = Some "BroadcastProviderDemo.LoadLatencyReject.fst"
+            FStarExpectedSuccess = Some false }
           { Id = "broadcast_fail_tm_01"
             ScenarioFamily = IntentAdmission.LiveBroadcast
             Title = "Shape-Level Failure"
@@ -1737,6 +1797,8 @@ let admission_token_for_demo : admission_token selected_profile =
     let featuredScenarioIds =
         [ "broadcast_success_01"
           "broadcast_fail_capacity_01"
+          "broadcast_load_latency_accept_01"
+          "broadcast_load_latency_reject_01"
           "broadcast_fail_policy_01"
           "broadcast_fail_tm_01"
           "critical_success_01"

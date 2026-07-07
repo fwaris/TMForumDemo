@@ -19,7 +19,9 @@ type admission_token (p:profile) = {
   admitted_intent_name:string;
   max_primary_devices:nat;
   max_auxiliary_endpoints:nat;
-  min_admitted_latency_ms:nat
+  min_admitted_latency_ms:nat;
+  max_admitted_latency_ms:nat;
+  latency_pressure_budget:nat
 }
 
 let profile_supported (p:profile) : bool =
@@ -70,6 +72,22 @@ let min_latency_bound (p:profile) : nat =
   | CriticalCareStandard -> 15
   | UnsupportedProfile -> 0
 
+let max_latency_bound (p:profile) : nat =
+  match p with
+  | LiveBroadcastSilver -> 120
+  | LiveBroadcastGold -> 80
+  | CriticalCareAssured -> 40
+  | CriticalCareStandard -> 60
+  | UnsupportedProfile -> 0
+
+let latency_pressure_budget (p:profile) : nat =
+  match p with
+  | LiveBroadcastSilver -> 7200
+  | LiveBroadcastGold -> 12000
+  | CriticalCareAssured -> 2400
+  | CriticalCareStandard -> 2700
+  | UnsupportedProfile -> 0
+
 let reporting_minimum (p:profile) : nat =
   match p with
   | LiveBroadcastSilver -> 15
@@ -99,7 +117,7 @@ let capacity_ok (p:profile) (i:raw_tm_intent) : bool =
   provider_window_ok p i &&
   reporting_ok p i &&
   (match primary_quantity.quantity_value with
-   | Some value -> value <= max_primary_devices p
+   | Some value -> 1 <= value && value <= max_primary_devices p
    | None -> false) &&
   (match p, auxiliary_quantity.quantity_value with
    | LiveBroadcastSilver, _ -> true
@@ -107,11 +125,22 @@ let capacity_ok (p:profile) (i:raw_tm_intent) : bool =
    | _, Some value -> value <= max_auxiliary_endpoints p
    | _, None -> false)
 
-let latency_ok (p:profile) (i:raw_tm_intent) : bool =
+let latency_envelope_ok (p:profile) (i:raw_tm_intent) : bool =
   let latency_quantity = max_latency_quantity_of i in
   match latency_quantity.quantity_value with
-  | Some latency -> min_latency_bound p <= latency
+  | Some latency -> min_latency_bound p <= latency && latency <= max_latency_bound p
   | None -> false
+
+let device_latency_pressure_ok (p:profile) (i:raw_tm_intent) : bool =
+  let primary_quantity = primary_device_quantity_of i in
+  let latency_quantity = max_latency_quantity_of i in
+  match primary_quantity.quantity_value, latency_quantity.quantity_value with
+  | Some devices, Some latency ->
+      if latency_envelope_ok p i then
+        devices `op_Multiply` (max_latency_bound p - latency) <= latency_pressure_budget p
+      else
+        false
+  | _, _ -> false
 
 let policy_ok (i:raw_tm_intent) : bool =
   let reporting = reporting_expectation_of i in
@@ -148,29 +177,38 @@ let mk_capacity_checked
   i
 
 type latency_checked_intent (p:profile) (i:raw_tm_intent) =
-  v:raw_tm_intent{ v == i /\ common_core_valid v /\ window_ok v /\ profile_matches p v /\ capacity_ok p v /\ latency_ok p v }
+  v:raw_tm_intent{ v == i /\ common_core_valid v /\ window_ok v /\ profile_matches p v /\ capacity_ok p v /\ latency_envelope_ok p v }
 
 let mk_latency_checked
   (p:profile)
-  (i:raw_tm_intent{ common_core_valid i /\ window_ok i /\ profile_matches p i /\ capacity_ok p i /\ latency_ok p i })
+  (i:raw_tm_intent{ common_core_valid i /\ window_ok i /\ profile_matches p i /\ capacity_ok p i /\ latency_envelope_ok p i })
   : latency_checked_intent p i =
   i
 
+type load_latency_checked_intent (p:profile) (i:raw_tm_intent) =
+  v:raw_tm_intent{ v == i /\ common_core_valid v /\ window_ok v /\ profile_matches p v /\ capacity_ok p v /\ latency_envelope_ok p v /\ device_latency_pressure_ok p v }
+
+let mk_load_latency_checked
+  (p:profile)
+  (i:raw_tm_intent{ common_core_valid i /\ window_ok i /\ profile_matches p i /\ capacity_ok p i /\ latency_envelope_ok p i /\ device_latency_pressure_ok p i })
+  : load_latency_checked_intent p i =
+  i
+
 type policy_checked_intent (p:profile) (i:raw_tm_intent) =
-  v:raw_tm_intent{ v == i /\ common_core_valid v /\ window_ok v /\ profile_matches p v /\ capacity_ok p v /\ latency_ok p v /\ policy_ok v }
+  v:raw_tm_intent{ v == i /\ common_core_valid v /\ window_ok v /\ profile_matches p v /\ capacity_ok p v /\ latency_envelope_ok p v /\ device_latency_pressure_ok p v /\ policy_ok v }
 
 let mk_policy_checked
   (p:profile)
-  (i:raw_tm_intent{ common_core_valid i /\ window_ok i /\ profile_matches p i /\ capacity_ok p i /\ latency_ok p i /\ policy_ok i })
+  (i:raw_tm_intent{ common_core_valid i /\ window_ok i /\ profile_matches p i /\ capacity_ok p i /\ latency_envelope_ok p i /\ device_latency_pressure_ok p i /\ policy_ok i })
   : policy_checked_intent p i =
   i
 
 type provider_checked_intent (p:profile) (i:raw_tm_intent) =
-  v:raw_tm_intent{ v == i /\ common_core_valid v /\ window_ok v /\ profile_matches p v /\ capacity_ok p v /\ latency_ok p v /\ policy_ok v }
+  v:raw_tm_intent{ v == i /\ common_core_valid v /\ window_ok v /\ profile_matches p v /\ capacity_ok p v /\ latency_envelope_ok p v /\ device_latency_pressure_ok p v /\ policy_ok v }
 
 let mk_provider_checked
   (p:profile)
-  (i:raw_tm_intent{ common_core_valid i /\ window_ok i /\ profile_matches p i /\ capacity_ok p i /\ latency_ok p i /\ policy_ok i })
+  (i:raw_tm_intent{ common_core_valid i /\ window_ok i /\ profile_matches p i /\ capacity_ok p i /\ latency_envelope_ok p i /\ device_latency_pressure_ok p i /\ policy_ok i })
   : provider_checked_intent p i =
   i
 
@@ -183,4 +221,6 @@ let issue_admission_token
     admitted_intent_name = i.intent_name;
     max_primary_devices = max_primary_devices p;
     max_auxiliary_endpoints = max_auxiliary_endpoints p;
-    min_admitted_latency_ms = min_latency_bound p }
+    min_admitted_latency_ms = min_latency_bound p;
+    max_admitted_latency_ms = max_latency_bound p;
+    latency_pressure_budget = latency_pressure_budget p }

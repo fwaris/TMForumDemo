@@ -62,6 +62,46 @@ type IntentCreatePathTests() =
         Assert.Equal(ProcessingStatus.Rejected, processing.Status)
 
     [<Fact>]
+    member _.``POST intent admits paired device latency scenario at budget edge``() =
+        let generator = generatorFromScenarioText ()
+        let store, shellStore, controller = createIntentController generator
+        let payload =
+            DemoScenarios.scenarios
+            |> List.find (fun scenario -> scenario.Id = "broadcast_load_latency_accept_01")
+            |> fun scenario -> createIntentPayload scenario.Text
+
+        controller.Create(payload, null).GetAwaiter().GetResult() |> ignore
+
+        let resource = store.List() |> List.exactlyOne
+        let processing = shellStore.ProcessingRecords[resource.Id]
+
+        Assert.Equal<string option>(None, processing.FirstFailedWitness)
+        Assert.Equal(Some "provider_admitted", processing.AdmissionOutcome)
+        Assert.Equal(Some "passed", processing.TmWitnessStatus)
+        Assert.Equal(Some "passed", processing.ProviderWitnessStatus)
+        Assert.Equal(ProcessingStatus.Checked, processing.Status)
+
+    [<Fact>]
+    member _.``POST intent rejects paired device latency scenario at computed pressure``() =
+        let generator = generatorFromScenarioText ()
+        let store, shellStore, controller = createIntentController generator
+        let payload =
+            DemoScenarios.scenarios
+            |> List.find (fun scenario -> scenario.Id = "broadcast_load_latency_reject_01")
+            |> fun scenario -> createIntentPayload scenario.Text
+
+        controller.Create(payload, null).GetAwaiter().GetResult() |> ignore
+
+        let resource = store.List() |> List.exactlyOne
+        let processing = shellStore.ProcessingRecords[resource.Id]
+
+        Assert.Equal(Some "load_latency_checked_intent", processing.FirstFailedWitness)
+        Assert.Equal(Some "tm_validated_only", processing.AdmissionOutcome)
+        Assert.Equal(Some "passed", processing.TmWitnessStatus)
+        Assert.Equal(Some "failed", processing.ProviderWitnessStatus)
+        Assert.Equal(ProcessingStatus.Rejected, processing.Status)
+
+    [<Fact>]
     member _.``POST intent treats reversed windows as provider-side failures``() =
         let generator = generatorFromScenarioText ()
         let store, shellStore, controller = createIntentController generator
@@ -232,4 +272,28 @@ type IntentCreatePathTests() =
             fun issue ->
                 issue.Code = "LLM_COMPILER_EXPLANATION"
                 && issue.Message.Contains("clinical profile")
+        )
+
+    [<Fact>]
+    member _.``Demo validation reports provider load latency issue and trace``() =
+        let scenario =
+            DemoScenarios.scenarios
+            |> List.find (fun scenario -> scenario.Id = "broadcast_load_latency_reject_01")
+
+        let generator = generatorFromScenarioText ()
+
+        let validation, pipeline, _ =
+            DemoScenarios.validateWithLivePipelineAsync generator (Some scenario) scenario.Text
+            |> fun task -> task.GetAwaiter().GetResult()
+
+        Assert.Equal(Some "load_latency_checked_intent", pipeline.FirstFailedWitness)
+        Assert.Equal(Some "load_latency_checked_intent", validation.DependentProvider.FailedWitness)
+        Assert.Contains(validation.DependentProvider.Issues, fun issue -> issue.Code = "PROVIDER_LOAD_LATENCY")
+        Assert.Contains(
+            validation.ConstraintTrace,
+            fun stage ->
+                stage.Stage = "Device/latency pressure"
+                && stage.Witness = "load_latency_checked_intent"
+                && stage.Status = "failed"
+                && stage.Summary.Contains("Capacity and latency pass independently")
         )
