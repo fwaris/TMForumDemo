@@ -1,0 +1,26 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "default",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "prepare default project",
+      "program": "${workspaceFolder}/Tmf921.IntentManagement.Api/bin/Debug/net10.0/Tmf921.IntentManagement.Api.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(http://\\S+)",
+        "uriFormat": "%s/demo/"
+      },
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5001",
+        "TMF921_REPO_ROOT": "${workspaceFolder}",
+        "TMF921_FSTAR_EXE": "${workspaceFolder}/.tools/fstar/bin/fstar.exe"
+      }
+    }
+  ]
+}

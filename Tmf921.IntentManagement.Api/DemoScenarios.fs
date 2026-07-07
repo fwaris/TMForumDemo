@@ -797,22 +797,15 @@ module DemoScenarios =
           Status = status
           Summary = summary }
 
-    let private runProcess fileName arguments =
-        let info = ProcessStartInfo()
-        info.FileName <- fileName
-        info.Arguments <- arguments
-        info.RedirectStandardOutput <- true
-        info.RedirectStandardError <- true
-        info.UseShellExecute <- false
+    let private runFStar arguments =
+        let executable = ShellTools.fstarExecutable ()
 
-        use proc = new Process()
-        proc.StartInfo <- info
-        proc.Start() |> ignore
-
-        let stdout = proc.StandardOutput.ReadToEnd()
-        let stderr = proc.StandardError.ReadToEnd()
-        proc.WaitForExit()
-        proc.ExitCode, stdout, stderr
+        match ShellTools.runProcess executable arguments with
+        | Ok result -> result.ExitCode, result.Stdout, result.Stderr
+        | Error error ->
+            -1,
+            "",
+            $"The F* checker executable could not be started. Run scripts/ensure-fstar.ps1 or set TMF921_FSTAR_EXE. Executable: {error.FileName}; working directory: {error.WorkingDirectory}; error: {error.Message}"
 
     let private combineOutput (stdout: string) (stderr: string) =
         [ stdout.Trim(); stderr.Trim() ]
@@ -831,8 +824,12 @@ module DemoScenarios =
         let baseDir = fstarDemoDir ()
         let libraryDir = fstarLibraryDir ()
         let filePath = Path.Combine(baseDir, fileName)
-        let arguments = $"--include \"{baseDir}\" --include \"{libraryDir}\" \"{filePath}\""
-        let exitCode, stdout, stderr = runProcess "fstar.exe" arguments
+        let arguments =
+            [ ShellTools.fstarSmtArguments (); $"--include \"{baseDir}\""; $"--include \"{libraryDir}\""; $"\"{filePath}\"" ]
+            |> List.filter (String.IsNullOrWhiteSpace >> not)
+            |> String.concat " "
+
+        let exitCode, stdout, stderr = runFStar arguments
 
         { FileName = fileName
           ExpectedSuccess = expectedSuccess
@@ -959,8 +956,16 @@ let admission_token_for_demo : admission_token selected_profile =
         Directory.CreateDirectory(generatedDir) |> ignore
         File.WriteAllText(filePath, moduleText, Encoding.UTF8)
 
-        let arguments = $"--include \"{baseDir}\" --include \"{libraryDir}\" --include \"{generatedDir}\" \"{filePath}\""
-        let exitCode, stdout, stderr = runProcess "fstar.exe" arguments
+        let arguments =
+            [ ShellTools.fstarSmtArguments ()
+              $"--include \"{baseDir}\""
+              $"--include \"{libraryDir}\""
+              $"--include \"{generatedDir}\""
+              $"\"{filePath}\"" ]
+            |> List.filter (String.IsNullOrWhiteSpace >> not)
+            |> String.concat " "
+
+        let exitCode, stdout, stderr = runFStar arguments
         let output = combineOutput stdout stderr
         let resolvedProfile =
             intent

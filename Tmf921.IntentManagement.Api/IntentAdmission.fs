@@ -1207,30 +1207,17 @@ let {bindingName} : raw_tm_intent =
     let private fstarLibraryDir () =
         Path.Combine(repoRoot (), "Tmf921.IntentManagement.Api", "FStar")
 
-    let private runProcess fileName arguments =
-        let info = ProcessStartInfo()
-        info.FileName <- fileName
-        info.Arguments <- arguments
-        info.RedirectStandardOutput <- true
-        info.RedirectStandardError <- true
-        info.UseShellExecute <- false
-
-        use proc = new Process()
-        proc.StartInfo <- info
-        proc.Start() |> ignore
-        let stdout = proc.StandardOutput.ReadToEnd()
-        let stderr = proc.StandardError.ReadToEnd()
-        proc.WaitForExit()
-        proc.ExitCode, stdout, stderr
+    let private fstarUnavailableDiagnostic (error: ShellProcessStartError) =
+        diagnostic
+            "FSTAR_NOT_FOUND"
+            "The F* checker executable could not be started. Run scripts/ensure-fstar.ps1 or set TMF921_FSTAR_EXE to a valid fstar.exe."
+            (Some $"Executable: {error.FileName}; working directory: {error.WorkingDirectory}; error: {error.Message}")
 
     let private checkerVersion () =
-        let exitCode, stdout, stderr = runProcess "fstar.exe" "--version"
-        if exitCode = 0 then
-            Some(stdout.Trim())
-        else if not (String.IsNullOrWhiteSpace stderr) then
-            Some(stderr.Trim())
-        else
-            None
+        match ShellTools.runProcess (ShellTools.fstarExecutable ()) "--version" with
+        | Ok result when result.ExitCode = 0 -> Some(result.Stdout.Trim())
+        | Ok result when not (String.IsNullOrWhiteSpace result.Stderr) -> Some(result.Stderr.Trim())
+        | _ -> None
 
     let private runFStarModule includeDirs modulePath moduleText =
         let includes =
@@ -1238,22 +1225,35 @@ let {bindingName} : raw_tm_intent =
             |> List.map (fun dir -> $"--include \"{dir}\"")
             |> String.concat " "
 
-        let arguments = $"{includes} \"{modulePath}\""
-        let exitCode, stdout, stderr = runProcess "fstar.exe" arguments
+        let arguments =
+            [ ShellTools.fstarSmtArguments (); includes; $"\"{modulePath}\"" ]
+            |> List.filter (String.IsNullOrWhiteSpace >> not)
+            |> String.concat " "
 
-        { Success = exitCode = 0
-          CheckerVersion = checkerVersion ()
-          ModuleText = moduleText
-          Stdout = stdout
-          Stderr = stderr
-          Diagnostics =
-            if exitCode = 0 then
-                []
-            else
-                [ diagnostic
-                    "FSTAR_CHECK_FAILED"
-                    "The generated F* module did not type-check."
-                    (Some stderr) ] }
+        let executable = ShellTools.fstarExecutable ()
+
+        match ShellTools.runProcess executable arguments with
+        | Ok result ->
+            { Success = result.ExitCode = 0
+              CheckerVersion = checkerVersion ()
+              ModuleText = moduleText
+              Stdout = result.Stdout
+              Stderr = result.Stderr
+              Diagnostics =
+                if result.ExitCode = 0 then
+                    []
+                else
+                    [ diagnostic
+                        "FSTAR_CHECK_FAILED"
+                        "The generated F* module did not type-check."
+                        (Some result.Stderr) ] }
+        | Error error ->
+            { Success = false
+              CheckerVersion = None
+              ModuleText = moduleText
+              Stdout = ""
+              Stderr = error.Message
+              Diagnostics = [ fstarUnavailableDiagnostic error ] }
 
     let private buildTmWitnessModule candidate =
         let moduleName = $"{candidate.ModuleName}_TmWitness"

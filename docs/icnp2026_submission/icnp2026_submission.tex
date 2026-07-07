@@ -3,6 +3,7 @@
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
+\usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage{listings}
@@ -37,115 +38,242 @@
 
 \begin{document}
 
-\title{Proof-Oriented Validation of Natural-Language Intents for Autonomous Networks}
+\title{Typed Business Conversation Protocols for LLM-Mediated Intent Admission}
 
 \author{\IEEEauthorblockN{Anonymous Authors}}
 
 \maketitle
 
 \begin{abstract}
-Natural language (NL) intents will be increasingly the control mechanism of 5G/6G autonomous telecom networks.
+Business chatbots and software agents increasingly negotiate operational goals in natural language: buy capacity, approve a claim, request a managed service, or admit a telecom intent. Both sides of such a conversation may be non-deterministic. The requester may omit facts, rephrase requirements, or change terms; the bot or agent may normalize the request in different ways. The business system, however, needs a deterministic outcome: either a checked artifact that is safe to act on, or a precise reason why the goal cannot yet be admitted.
 
-Example intent: ``\textit{Provide an ultra-reliable low-latency 5G service for telemedicine and critical care operations at Mayo Clinic on an ongoing basis. Support up to 80 critical devices and 200 auxiliary endpoints. Maintain end-to-end latency below 10 ms \ldots}''
+This paper proposes \textit{typed business conversation protocols}: a way to model conversational business processes using dependent types. In this view, a business object is not merely a record validated after construction. It is a proof-bearing value whose type can encode computed relationships, admissible state transitions, protocol order, and compositional refinements. For example, a procurement bot can advance a cloud-capacity request from \texttt{DraftRequest} to \texttt{PurchaseOrderIssued} only after the quote, budget, security, and approval obligations have been satisfied. Computed constraints such as \texttt{total\_cost = unit\_price * quantity * months}, discount eligibility, and budget limits are part of the type-level admission contract.
 
-This shift creates a safety and reliability problem: natural-language or weakly structured intents are attractive because they are easy to express, but they can be ambiguous or under-specified. How to ensure NL intents are complete and sound? This paper specifically addresses this question and in doing so addresses the broader question of how to extract trusted, deterministic content from non-deterministic human and/or Large Language Model (LLM) generated content over an expansive domain of discourse.
+Large language models (LLMs) fit this architecture as generators of candidate business artifacts, not as authorities. The type checker mediates between conversational freedom and operational determinism: an LLM-generated artifact is admitted only if it inhabits the required business type. Otherwise the system rejects it or asks for the first missing obligation.
 
-This paper presents a prototype, high-assurance implementation of the TM Forum TMF921 Intent Management API standard through which autonomous-network control intents are to be submitted. TM Forum is a telecom standards body that defines a large surface area of telecom operation APIs. TMF921 imposes the minimal semantic requirements through an OWL ontology. However any specific telecom provider implementation of TMF921 will have additional requirements that are not covered by the ontology. We also demonstrate provider-specific intent validation via further refinements of the ontology-projected artifacts.
+We use the TM Forum TMF921 Intent Management API as an industrial proof point. TMF921 permits natural-language intent submission for autonomous networks. We project a selected TM Forum intent-ontology fragment into F* dependent types, add provider-specific refinements, and admit LLM-normalized intents only when the resulting artifacts pass the F* checker. The case study shows how business-level ontology concepts, computed quantities, provider policy, and protocol-like admission stages can be composed into a checked admission boundary.
 
-This paper shows how NL intents can be trusted through proof-relevant guarantees provided by formal verification systems based on dependently typed languages. First (offline) the OWL ontology is projected into dependent types of the F* language. Then additional refined types are added to capture provider-specific constraints. These serve as propositions against which incoming intents are checked. Then (online) received natural-language intents are translated by a LLM to F* code that is validated (type-checked) against the ontology-derived dependent types using the F* proof checker. Only valid intents are admitted.
-
-Can contemporary LLMs generate intent-capturing F* code reliably enough to be practical? We observed that valid intents can be processed with high reliability after only mild prompt tuning. On a 300-trial evaluation over ten semantically correct expressions, GPT-5.4 achieved 100\% first-attempt success in generating F* artifacts that passed the proof-oriented checks.
+Preliminary evaluation of the natural-language path over ten admissible TMF921 expressions and 300 repeated trials shows that current LLMs can generate restricted F* artifacts reliably for this narrow benchmark. The broader contribution, however, is not a claim that LLMs are deterministic. It is that non-deterministic business conversations can be mediated into deterministic, type-checked business artifacts.
 \end{abstract}
 
 \begin{IEEEkeywords}
-autonomous networks, large language models, formal verification, dependent types
+business modeling, dependent types, large language models, intent management, autonomous networks
 \end{IEEEkeywords}
 
 \section{Introduction}
 
-Autonomous networks are a particularly demanding instance of a broader systems problem: humans and software agents can easily generate natural language requests, but fluent output is not the same as safe or correct output. Similar boundary problems already appear in configuration validation \cite{ciri}, natural-language firewall configuration \cite{firewall_nl}, and production multi-agent network management \cite{confucius}. Recent agent-security work argues that systems should apply defense-in-depth and complete mediation rather than treat model outputs as trustworthy by default \cite{security_principles}. This concern is particularly acute for network control workflows where accepted requests can eventually influence provisioning, routing, or remediation.
+Conversational business interfaces are becoming operational interfaces. A human employee asks a procurement bot for cloud capacity. A buyer agent and a seller agent negotiate service terms. A network operations agent asks for a managed 5G service. These interactions are attractive because natural language is flexible, but flexibility is not the same as admissibility. A fluent response may omit an approval, miscompute a discount, skip a security step, or produce a final artifact before the business protocol has reached a legal state.
 
-At this boundary, two distinct sources of non-determinism must be controlled. The first is the natural-language request itself -- the same meaning can be conveyed in different surface forms. The second is the LLM-generated artifact used to interpret that request, whose output may vary across runs even when the intended meaning is unchanged. Proof-checked output validation counters both by accepting only interpretations that can be turned into the required machine-checkable artifact.
+This creates a general admission problem for LLM-mediated business systems. The requesting agent, whether human or software, has an underlying goal. The bot's responsibility is to help reach that goal while preserving business validity. Both sides may be non-deterministic: the requester may phrase the same goal in many ways, and the LLM-backed bot may generate different candidate interpretations. The operational system still needs a deterministic outcome: a checked purchase order, contract, claim decision, network intent, or a diagnostic identifying the first missing obligation.
 
-This paper describes a prototype implementation of the TM Forum \cite{tmforum_site} TMF921 Intent Management API \cite{tmf921_api_page} that addresses this admission problem. TMF921 allows for intent submission in natural language and JSON-structured formats. Here the focus is on the natural-language path.
+Schema validation and rules engines are useful but incomplete for this setting. A schema can say that \texttt{unit\_price}, \texttt{quantity}, and \texttt{discount} are numbers. A rules engine can reject an object after it is assembled. But many business objects are better understood as values that should not exist unless their computed relationships, histories, and policy refinements are valid. For example, a \texttt{PurchaseOrderIssued} artifact should be constructible only after quote, budget, security, and approval obligations have been discharged. Similarly, a telecom provider admission token should be constructible only after the intent is measurable, quantity-checked, profile-compatible, and policy-compliant.
 
-First, offline, the TM Forum intent ontology is projected into F* \cite{fstar_site,fstar_popl} dependent types that capture the standards-aligned semantics of the ontology \cite{tr290a,tr292d}. This is a partial projection enough to demonstrate the ideas discussed in this paper. Then additional F* types are added that are refinements of the ontology-projected types, which capture additional constraints of a hypothetical telecom provider. Then, online, incoming requests at the TMF921 boundary are normalized and, for the natural-language path, translated by an LLM into F* artifacts that must type-check against that generated types before admission. Around that checked path, the system emits a canonical intent intermediate representation (IR), normalized JSON-LD \cite{jsonld11}, generated F* modules and other items for traceability and diagnostics.
+We argue that dependent types provide a natural substrate for this kind of executable business modeling. Via refinement types and type-indexed states, business constraints can be folded into the model: computed quantities, state transitions, protocol order, local policy, and proofs that a final business artifact is allowed to exist. Practical proof-oriented languages such as F* \cite{fstar_site,fstar_popl} combine expressive types with SMT-backed automation \cite{z3_smt_solver,smt_barrett_tinelli}, making this style of modeling suitable for admission boundaries where the generated artifact is restricted and the checker is authoritative.
 
-Our argument is not that formal methods alone solve autonomous-network safety, nor that natural-language interfaces should be avoided. Instead, we argue for a narrow and practical claim: the boundary between LLM generation and provider execution is the right place to combine standards-aligned API handling, semantic normalization, and machine-checked admissibility tests. Autonomous networking is the motivating domain here, but the pattern applies more generally wherever model-generated artifacts must be highly trusted before they can allocate resources, change policy, or trigger control-plane actions.
+TMF921 intent admission is our proof point. TM Forum \cite{tmforum_site} TMF921 \cite{tmf921_api_page,tmf921_spec} allows natural-language and structured intent submissions for autonomous networks. A provider must decide whether an incoming request is sufficiently specific, standards-aligned, and locally admissible before it can influence provisioning, routing, or assurance workflows. We implement a prototype shell in which a selected TM Forum intent-ontology subset \cite{tr292_tio,tr290a,tr292d,tr292i} is projected into F* types, provider-specific refinements are layered on top, and LLM-generated candidate artifacts are admitted only when they type-check.
+
+Our argument is therefore not that LLMs become deterministic, nor that formal methods alone solve business automation. The claim is narrower: non-deterministic conversations can be mediated into deterministic, proof-checked business artifacts when the business protocol is modeled as compositional dependent types.
 
 \subsection{Contributions}
 
-This paper makes two primary contributions:
+This paper makes four contributions:
 \begin{enumerate}
-\item It establishes dependent-type, proof-oriented validation as an admission-layer pattern for ensuring high-trust LLM outputs. This approach is demonstrated in the context of autonomous-network intent validation via a TMF921-compliant API \cite{tmf921_spec,tr292_tio}.
-\item It demonstrates the expressive power of dependently typed languages for domain modeling. Provider-specific constraints are naturally captured through successive refinement of TMF921 ontology-derived types. More broadly, dependent types enable a level of compositionality and semantic precision not attainable with conventional strongly typed languages, business rules engines, or schema validation approaches such as JSON Schema. While OWL provides limited compositional constructs, it lacks equivalent guarantees of executable validation.
+\item It introduces typed business conversation protocols: a modeling pattern in which LLM-mediated conversations advance through type-checked business states rather than directly producing operational authority.
+\item It shows, using a procurement bot example, how dependent types encode computed business constraints and legal protocol transitions in a way that schemas and post-hoc rules do not naturally express.
+\item It frames two-agent negotiation as the same pattern: non-deterministic dialogue between buyer and provider agents is mediated into one canonical checked artifact.
+\item It instantiates the pattern in a TMF921 case study by projecting selected TM Forum intent concepts into F* and composing them with provider-specific refinements for intent admission.
 \end{enumerate}
 
-\section{Dependent Types and Proof-Oriented Validation}
+\section{Dependent Types as Business Models}
 
-Via the Curry--Howard correspondence \cite{propositions_as_types}, propositions can be represented as types and proofs as programs; in our setting, we encode the required intent obligations as F* types. Then, the LLM-generated artifact (\textit{the program}) is a candidate proof of those types. Successful type checking serves as machine-checked evidence of compliance. Practical proof-oriented systems such as Lean \cite{lean_theorem_prover} and F* \cite{fstar_popl} make this style of checked construction usable for real systems.
+Via the Curry--Howard correspondence \cite{propositions_as_types}, propositions can be represented as types and proofs as programs. In a business setting, this means that a type can represent an obligation: a budget has been checked, a transition is legal, a discount is justified, or a provider policy has been satisfied. A value of that type is not merely data; it is machine-checked evidence that the obligation holds.
 
-To illustrate, Listing~\ref{lst:dependent-type-sketch} starts with an ordinary function type and then adds a dependent type whose proposition depends on the value being checked.
+This differs from ordinary data validation. A conventional schema generally describes the shape of a record. A rules engine can evaluate predicates over a constructed record. A dependent type can make the record's \textit{kind} depend on its values and history. The type \texttt{BudgetCheckedRequest} can require arithmetic facts about cost and discount; the type \texttt{PurchaseOrderIssued} can require that the request passed through the allowed protocol.
 
-\begin{lstlisting}[style=fstar,caption={Small F* dependent-type sketch.},label={lst:dependent-type-sketch}]
-// ordinary function type
-type T1 = nat -> nat
-let addOne : T1 = fun x -> x + 1
+\subsection{Procurement Bot Example}
 
-// dependent proposition over a value
-type Even (n:nat) = _:unit { n % 2 = 0 }
+Consider a procurement bot that helps an employee or AI buyer agent purchase cloud capacity. The business goal is to issue a purchase order, but the bot is not allowed to skip budget, security, or approval obligations. The conversation may begin with:
 
-// input and result must both satisfy Even
-type T2 = (x:nat{Even x}) -> nat{Even result}
-let addTwo : T2 = fun x -> x + 2
+\par\indent ``\textit{I need 80 GPU instances for 12 months. The vendor quoted \$900 per instance-month with a 10\% discount.}''
 
-// This would fail: it produces an odd result.
-// let addOneError : T2 = fun x -> x + 1
+The bot extracts a candidate quote, asks for missing facts such as the approved budget or vendor risk tier, and attempts to advance the conversation through the business protocol. Figure~\ref{fig:procurement-chat} shows the intended admission boundary. The chat remains free-form, but the LLM must propose a canonical artifact that can be checked against computed and protocol obligations.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  human/.style={
+    draw=black!55,
+    fill=gray!10,
+    rounded corners=2pt,
+    text width=.76\columnwidth,
+    align=left,
+    inner sep=3pt,
+    font=\scriptsize
+  },
+  bot/.style={
+    draw=black!55,
+    fill=blue!6,
+    rounded corners=2pt,
+    text width=.76\columnwidth,
+    align=left,
+    inner sep=3pt,
+    font=\scriptsize
+  },
+  extract/.style={
+    draw=black!60,
+    fill=yellow!12,
+    rounded corners=1pt,
+    text width=.70\columnwidth,
+    align=center,
+    inner sep=2pt,
+    font=\scriptsize
+  },
+  artifact/.style={
+    draw=black!65,
+    fill=green!7,
+    rounded corners=1pt,
+    text width=.88\columnwidth,
+    align=left,
+    inner sep=3pt,
+    font=\tiny\ttfamily
+  },
+  flow/.style={-{Latex[length=1.8mm]},semithick,draw=black!65}
+]
+\node[human,anchor=north west] (h1) at (0,0)
+  {\textbf{Buyer}\\I need 80 GPU instances for 12 months. Vendor quote is \$900 per instance-month with a 10\% discount.};
+\node[bot,below=0.4em of h1.south east,anchor=north east,xshift=.20\columnwidth] (b1)
+  {\textbf{Bot}\\I computed \$864{,}000 before discount and \$777{,}600 after discount. What approved budget and vendor risk tier apply?};
+\node[human,below=0.4em of b1.south west,anchor=north west,xshift=-.20\columnwidth] (h2)
+  {\textbf{Buyer}\\Approved budget is \$800{,}000. Vendor risk tier is 2. Manager Alice approves the purchase.};
+\node[extract,below=0.55em of h2.south west,anchor=north west,xshift=.12\columnwidth] (e)
+  {LLM extraction proposes a typed candidate; checker admits only if obligations hold.};
+\node[artifact,below=0.5em of e.south west,anchor=north west,xshift=-.08\columnwidth] (a)
+  {\textbf{PurchaseOrderIssued}\\
+   unit\_price = 900; quantity = 80; months = 12\\
+   total\_cost = 864000; discount = 86400\\
+   discounted\_total = 777600 <= approved\_budget\\
+   vendor\_risk = 2; manager\_approval = Alice};
+\draw[flow] (h2.south) -- (e.north);
+\draw[flow] (e.south) -- (a.north);
+\end{tikzpicture}
+\caption{From free-form procurement chat to a canonical checked artifact.}
+\label{fig:procurement-chat}
+\end{figure}
+
+The admitted artifact then advances through the following typed protocol:
+
+\[
+\begin{aligned}
+&\texttt{DraftRequest} \rightarrow \texttt{Quoted} \\
+&\rightarrow \texttt{BudgetChecked} \rightarrow
+  \texttt{SecurityChecked} \\
+&\rightarrow \texttt{ManagerApproved} \rightarrow
+  \texttt{PurchaseOrderIssued}.
+\end{aligned}
+\]
+
+Listing~\ref{lst:business-protocol} sketches the same idea in F*. The important feature is that computed facts and protocol stages are folded into the types. A purchase order cannot be constructed until the request inhabits the manager-approved type, which itself depends on earlier budget and security refinements.
+
+\begin{lstlisting}[style=fstar,caption={Sketch of a typed procurement conversation protocol.},label={lst:business-protocol}]
+type purchase_request = {
+  unit_price:nat;
+  quantity:nat;
+  months:nat;
+  discount:nat;
+  approved_budget:nat;
+  vendor_risk:nat
+}
+
+let total_cost (r:purchase_request) : nat =
+  r.unit_price * r.quantity * r.months
+
+let discount_allowed (r:purchase_request) : bool =
+  r.months >= 12 || total_cost r >= 50000
+
+let budget_ok (r:purchase_request) : bool =
+  r.discount <= total_cost r / 10 &&
+  (discount_allowed r || r.discount = 0) &&
+  total_cost r - r.discount <= r.approved_budget
+
+type quoted_request =
+  r:purchase_request { total_cost r > 0 }
+
+type budget_checked_request =
+  r:quoted_request { budget_ok r }
+
+type security_checked_request =
+  r:budget_checked_request { r.vendor_risk <= 2 }
+
+type manager_approved_request =
+  r:security_checked_request { true }
+
+type purchase_order =
+  r:manager_approved_request { true }
+
+let issue_purchase_order
+  (r:manager_approved_request) : purchase_order = r
 \end{lstlisting}
 
-Since \texttt{T1} is \textit{inhabited} via the function \texttt{addOne}, it means that \texttt{addOne} is a proof of \texttt{T1}. So under Curry--Howard the type \texttt{T1} can be read as a proposition that is proven by the program \texttt{addOne}. The type \texttt{Even n} is a dependent type because it \textit{depends} on the \textit{value} \texttt{n} which is supplied from where the type is used. Here \texttt{n} in \texttt{Even n} is used in the constraint \texttt{n \% 2 = 0} that is part of the type declaration. In fact any arbitrary constraint can be used as part of a type declaration.
-\textit{In summary, in a dependent type system, types can depend on values and other functions}. However, this simple explanation does not do justice to the full expressiveness of dependent types, but it gives a flavor of how they can encode constraints. In principle, dependently typed programming languages can encode any mathematical theorem expressible in the underlying formal language \cite{mathematics_in_lean}.
-
-It suffices to understand that a complex set of constraints can be encoded as dependent types. Even state machines can be encoded as types. The key point is that system (or business) constraints/rules can be \textit{modelled} as types. Then, the validation (of code that uses these types) is automatic via the proof-oriented type checkers. Non-dependently typed languages -- with simpler type checkers -- cannot express such constraints as types.
-
-Dependent types are highly \textit{compositional}, letting complex constraints be constructed from simpler ones. This compositionality is essential for modeling real-world systems, where constraints often interact in subtle ways and evolve over time.
-
-Once the systems/business rules are modeled as types then LLM-generated \textit{programs} can be validated against them, thus eliminating the source of non-determinism inherent in LLM-generated outputs.
-
-\section{The Unreasonable Effectiveness of Dependent Types}
-Experiments in this prototype show that current \textit{frontier} models can generate correct F* artifacts reliably on the first attempt for this narrow benchmark once the prompt makes the required surface syntax explicit, which was far less plausible in the late-2024 GPT-4o/o1 period. Table~\ref{tab:gpt54-gpt4o} compares GPT-5.4 and GPT-4o using only benchmarks that appear under the same name in official OpenAI sources. The overlap is limited, but the shared results still indicate a substantial recent increase in reasoning and agentic reliability. The same trend is reflected in the emergence and rise of dedicated agentic coding products such as Anthropic's Claude Code \cite{claude_code_overview}, OpenAI's Codex \cite{codex_openai}, and GitHub Copilot \cite{github_copilot_features}.
-
-A plausible contributor to this improvement is the broader shift toward reinforcement learning with verifiable rewards (RLVR) \cite{rlvr_grpo} on tasks with objective checkers, including mathematics, code, and formal reasoning. Public evidence for proprietary \textit{frontier} models remains limited. However, Google DeepMind states that the advanced Gemini Deep Think model used for International Mathematical Olympiad (IMO)-level reasoning \cite{imo_official} was additionally trained with novel reinforcement learning techniques that leverage multi-step reasoning, problem-solving, and theorem-proving data \cite{gemini_deep_think_imo}. In the open literature, Tulu 3 explicitly identifies RLVR as a post-training method \cite{tulu3_rlvr}, and recent Lean-based work shows how proof assistants can serve as verifier-grounded reward oracles during theorem-proving training \cite{process_verified_rl_lean}. While these sources do not establish that GPT-5.4 itself was post-trained on Lean traces, they do show that verifiable-reward training over formal reasoning tasks is now a credible part of the broader frontier-model toolkit.
-
-The likely involvement of dependently-typed languages in post-training of frontier LLMs (either directly or indirectly) is an indication towards their satisfactory performance on dependent-type code generation.
-
-While the dependently typed Lean language \cite{mathematics_in_lean,lean4_theorem_prover} is favored for LLM training, F* is more suited for automatic validation of LLM-generated artifacts because it supports a higher degree of proof automation. F* relies heavily on the Z3 satisfiability modulo theories (SMT) solver to automate proofs \cite{fstar_popl,z3_smt_solver,smt_barrett_tinelli}. Lean, on the other hand, was built as an interactive proof assistant and is oriented toward human-assisted proof construction using \textit{tactics} \cite{lean4_theorem_prover,lean_tactic_reference}.
-
-The F* type checker enables static, proof-oriented validation of program correctness and is capable of handling significantly greater complexity than that required for TMF921 intent validation. Although the intents are declarative and relatively simple, they ultimately drive complex \textit{control code} for managing dynamic networks. This suggests a possible extension in which LLM-based generation is applied beyond intent parsing to the synthesis of \textit{control code}. Type-based validation could then be enforced at finer levels of granularity, supporting compositional constraints and enabling intent expressions to accommodate previously unanticipated scenarios.
-
-Type-checked F* programs can be extracted to other languages for practical execution. One such target is F\#, a general-purpose functional programming language \cite{fsharp}. In our implementation, the TMF921 Web API and shell processing are written in F\#, which internally invokes F* for validation. Both F* and F\# share a common lineage in the ML family of languages \cite{milner_ml_polymorphism}. F\# can be viewed as a non-dependently typed counterpart to F*, making it a suitable execution target for LLM-generated, F*-verified \textit{control code}.
+This example is deliberately simple. Its purpose is to show why dependent types are attractive for business modeling. The arithmetic relation between \texttt{unit\_price}, \texttt{quantity}, \texttt{months}, \texttt{discount}, and \texttt{approved\_budget} is not an external comment. It is part of the type that the candidate business artifact must inhabit. Likewise, the state transition protocol is not just an application convention. The final artifact requires the earlier witness chain.
 
 \begin{table}[t]
 \centering
-\caption{Official OpenAI-reported results on benchmarks with exact name overlap between GPT-4o and GPT-5.4 \cite{gpt54_openai,gpt41_openai,browsecomp_openai}.}
-\label{tab:gpt54-gpt4o}
-\begin{tabular}{lcc}
+\caption{Business-modeling capabilities at an LLM admission boundary.}
+\label{tab:modeling-comparison}
+\begin{tabular}{lccc}
 \hline
-Benchmark & GPT-4o & GPT-5.4 \\
+Capability & Schema & Rules & Dep. types \\
 \hline
-GPQA Diamond & 46.0\% & 92.8\% \\
-BrowseComp & 1.9\% & 82.7\% \\
+Field shape & yes & yes & yes \\
+Computed relationships & limited & yes & yes \\
+Protocol ordering & no & possible & yes \\
+Compositional refinement & limited & ad hoc & yes \\
+Proof-bearing artifact & no & no & yes \\
 \hline
 \end{tabular}
-
-\parbox{0.95\linewidth}{\footnotesize \textit{Note:} The BrowseComp entry uses the browsing-enabled GPT-4o result reported by OpenAI, since GPT-5.4 was evaluated on BrowseComp with ChatGPT search enabled.}
 \end{table}
 
-\section{Processing Overview}
+Table~\ref{tab:modeling-comparison} summarizes the intended distinction. The claim is not that schemas or rules engines are useless. They are appropriate for many interfaces. The claim is that dependent types are a stronger modeling tool when business validity depends on computed relationships, legal histories, and reusable refinements that must compose into an auditable final artifact.
 
-The prototype shell implementation has two distinct stages: offline and online. Offline, a selected subset of the TM Forum intent ontology is projected into F* modules that define the standards-aligned baseline used by the checker \cite{tr292_tio,tr290a,tr292d,fstar_site,fstar_popl}. Online, the TMF921 \textit{expression} field is extracted, translated into F* artifacts when needed, and admitted only if both standards-aligned and provider-specific predicates hold. Additional artifacts are also emitted for traceability and diagnostics.
+\subsection{Two-Agent Negotiation}
 
-Figure~\ref{fig:processing-pipeline} summarizes this online path and shows where rejection diagnostics are produced.
+The same pattern applies when both participants are AI agents. A buyer agent wants a service within budget and policy; a seller or provider agent wants to offer terms it can satisfy. Their dialogue may include offers, counteroffers, and clarifications:
+
+\[
+\begin{aligned}
+&\texttt{NeedDeclared} \rightarrow \texttt{OfferMade} \rightarrow
+  \texttt{Countered} \\
+&\rightarrow \texttt{TermsAgreed} \rightarrow
+  \texttt{ComplianceChecked} \\
+&\rightarrow \texttt{ContractIssued}.
+\end{aligned}
+\]
+
+The conversation can vary, but the admitted contract is deterministic. It must show that final price matches the agreed terms, the service-level agreement does not exceed provider capability, the discount policy is valid, required compliance clauses are present, and the contract is not issued before agreement and compliance checks. The dependent-type layer therefore acts as a conversational governor: agents may negotiate freely, but only checked state transitions become operational facts.
+
+\subsection{LLMs as Candidate Artifact Generators}
+
+In this architecture, the LLM is not trusted to decide admissibility. It translates conversational content into a restricted candidate artifact. The checker then decides whether that artifact inhabits the next business type. If the artifact is missing a required value, violates a computed constraint, or attempts an illegal transition, the system can reject it or ask for clarification. This provides a deterministic boundary around non-deterministic language and model behavior.
+
+This is the premise we now instantiate with TMF921: the requester wants a network service, the bot normalizes the request, and the provider admits only those artifacts that can pass the typed business protocol.
+
+\section{TMF921 as a Typed Business Protocol}
+
+TMF921 intent admission is a realistic instance of the procurement-bot pattern. The requesting agent's goal is to obtain a network service. The provider-facing bot's responsibility is to help normalize that goal while ensuring that the final intent does not violate standards-level semantics or local provider policy. The admitted business artifact is not the conversation transcript; it is a checked intent that has crossed a typed protocol:
+
+\[
+\begin{aligned}
+&\texttt{RawRequest} \rightarrow \texttt{MeasurableIntent} \\
+&\rightarrow \texttt{QuantityCheckedIntent} \rightarrow
+  \texttt{ProfiledIntent} \\
+&\rightarrow \texttt{ProviderCheckedIntent} \rightarrow
+  \texttt{AdmissionToken}.
+\end{aligned}
+\]
+
+The prototype shell has two stages. Offline, a selected subset of the TM Forum intent ontology is projected into F* modules that define the standards-aligned baseline used by the checker \cite{tr292_tio,tr290a,tr292d,fstar_site,fstar_popl}. Online, the TMF921 \textit{expression} field is extracted, translated into F* artifacts when needed, and admitted only if both standards-aligned and provider-specific predicates hold. Additional artifacts are emitted for traceability and diagnostics, including normalized JSON-LD \cite{jsonld11}, generated F* modules, checker output, and hashes.
+
+Figure~\ref{fig:processing-pipeline} summarizes this typed business protocol and shows where rejection diagnostics are produced.
 
 \begin{figure}[t]
 \centering
@@ -180,16 +308,16 @@ $\Downarrow$ & & \\
 \admissionmainbox{\textbf{Accepted intent}\\available for downstream orchestration} & &
 \end{tabular}
 \endgroup
-\caption{Online TMF921 intent-admission pipeline. The standards-aligned gate checks whether the request is actionable under the ontology-derived dependent types; provider refinements then check local admissibility constraints.}
+\caption{Online TMF921 intent-admission protocol. The standards-aligned gate checks whether the request is actionable under ontology-derived dependent types; provider refinements then check local admissibility constraints before an accepted intent can be used downstream.}
 \label{fig:processing-pipeline}
 \end{figure}
 
-\section{Example Ontology Fragment and Refinement}
-To illustrate the projection and refinement process, consider a live-broadcast scenario family with the following sample request: 
+\section{Ontology Projection and Refinement}
+To illustrate the projection and refinement process, consider a live-broadcast scenario family with the following sample request:
 
 \par\indent ``\textit{Provide a premium 5G broadcast service for the live event at Detroit Stadium on April 25, 2026 from 18:00 to 22:00 EST. Support up to 200 production devices. Keep uplink latency under 20 ms. Send hourly compliance updates and immediate alerts if service quality degrades. Do not impact emergency-service traffic.}''
 
-Figure~\ref{fig:ontology-fragment} shows the compact TMF921/TIO derived fragment used to interpret this request. The fragment is representative but not a precise depiction. The diagram is standards-oriented rather than provider-oriented: it contains the TMF921 intent resource and expression envelope, then the ontology-level target, service class, expectations, quantities, reporting, and security posture needed by the Detroit Stadium demo. It deliberately excludes the provider profile, capacity ceiling, and local admission thresholds, which are introduced only as refinements in Listing~\ref{lst:provider-refinement}.
+Figure~\ref{fig:ontology-fragment} shows the compact TMF921/TIO derived fragment used to interpret this request. The fragment is representative but not a precise depiction. The diagram is standards-oriented rather than provider-oriented: it contains the TMF921 intent resource and expression envelope, then the ontology-level target, service class, expectations, quantities, reporting, and security posture needed by the Detroit Stadium demo. It deliberately excludes the provider profile, capacity ceiling, and local admission thresholds, which are introduced only as refinements in Listing~\ref{lst:provider-refinement}. This separation is the business-modeling analogue of separating a quoted procurement request from a locally budget-approved and security-approved purchase order.
 
 \begin{figure*}[t]
 \centering
@@ -252,7 +380,7 @@ Figure~\ref{fig:ontology-fragment} shows the compact TMF921/TIO derived fragment
 \label{fig:ontology-fragment}
 \end{figure*}
 
-Listing~\ref{lst:common-core} gives a simplified F* projection of the same standards-level ontology fragment. The request must name a target and service, provide a complete delivery window and reporting expectation, and attach positive measurable quantities. The listing stops at \texttt{measured\_tmf921\_intent}; no provider profile, venue-specific limit, or local admission policy appears in this type layer.
+Listing~\ref{lst:common-core} gives a simplified F* projection of the same standards-level ontology fragment. The request must name a target and service, provide a complete delivery window and reporting expectation, and attach positive measurable quantities. The listing stops at \texttt{measured\_tmf921\_intent}; no provider profile, venue-specific limit, or local admission policy appears in this type layer. This is the base business type: the request is now a measurable intent, but not yet provider-admissible.
 
 \begin{lstlisting}[style=fstar,caption={Simplified TMF921/TIO F* types for the ontology fragment.},label={lst:common-core}]
 open TR290A
@@ -301,7 +429,7 @@ type measured_tmf921_intent =
   i:actionable_tmf921_intent { quantities_ok i }
 \end{lstlisting}
 
-Provider checks are then layered on top of the TMF921/TIO types. In the running live-broadcast example, Detroit Stadium resolves to the \texttt{LiveBroadcastGold} profile, which admits at most 250 production devices, requires a latency bound no tighter than 20 ms, and accepts the requested 60-minute reporting interval. These constraints are not part of the standards-level ontology; they are local refinements over \texttt{measured\_tmf921\_intent}.
+Provider checks are then layered on top of the TMF921/TIO types. In the running live-broadcast example, Detroit Stadium resolves to the \texttt{LiveBroadcastGold} profile, which admits at most 250 production devices, requires a latency bound no tighter than 20 ms, and accepts the requested 60-minute reporting interval. These constraints are not part of the standards-level ontology; they are local refinements over \texttt{measured\_tmf921\_intent}. As in the procurement example, the final operational artifact is unavailable until the candidate value has accumulated all required witnesses.
 
 \begin{lstlisting}[style=fstar,caption={Provider-specific F* refinement types over the TMF921 types.},label={lst:provider-refinement}]
 type provider_profile =
@@ -360,25 +488,27 @@ type provider_checked_intent (p:provider_profile) =
   }
 \end{lstlisting}
 
-This witness structure localizes failures. A request missing a target, window, or quantity cannot construct the common-core witness; a request with excessive device count, an impossible latency claim, or public-safety preemption can pass the ontology-derived gate and still fail the provider witness. This is the separation between general intent validity and local provider admissibility. 
+This witness structure localizes failures. A request missing a target, window, or quantity cannot construct the common-core witness; a request with excessive device count, an impossible latency claim, or public-safety preemption can pass the ontology-derived gate and still fail the provider witness. This is the separation between general intent validity and local provider admissibility.
 
-The definition of provider-specific types as refinements of the core types is an example of compositionality of dependent types. 
+The definition of provider-specific types as refinements of the core types is the main compositionality point. The TMF/TIO projection supplies reusable business concepts; provider refinements turn those concepts into local admission policy; the witness chain turns the final accepted intent into a proof-bearing business artifact.
 
-\section{LLM Performance and Observations}
+\section{Evaluation and Observations}
 
-We evaluated the natural-language path on ten synthetic but semantically correct requests: five live-broadcast expressions and five critical-service expressions, each chosen from scenarios that should be admitted by the type checker. Each expression was run 30 times with GPT-5.4, for a total of 300 end-to-end trials per prompt version. 
+The examples above establish the modeling premise: dependent types can encode computed business relationships and protocol order, while the TMF921 case study shows the same idea over a standards-based domain model. The prototype evaluation focuses on the natural-language TMF921 path: can an LLM, acting only as a candidate artifact generator, reliably produce restricted F* artifacts for the checker?
+
+We evaluated ten synthetic but semantically correct requests: five live-broadcast expressions and five critical-service expressions, each chosen from scenarios that should be admitted by the type checker. Each expression was run 30 times with GPT-5.4, for a total of 300 end-to-end trials per prompt version.
 
 There are two levels of retry allowed where invalid generated code is re-submitted to the LLM for correction along with failure diagnostics.
 
-With mild prompt tuning, the LLM was able to generate correct F* code on the first attempt for the intents in the evaluation set. With the initial prompt version, the first-attempt success rate was 270/300.
+With mild prompt tuning, the LLM was able to generate correct F* code on the first attempt for the admitted intents in the evaluation set. With the initial prompt version, the first-attempt success rate was 270/300.
 
 \begin{table}[t]
 \centering
-\caption{End-to-end GPT-5.4 results on 10 accepted synthetic expressions, repeated 30 times each.}
+\caption{End-to-end results for LLM-generated TMF921 candidate artifacts on 10 accepted synthetic expressions, repeated 30 times each.}
 \label{tab:llm-performance}
 \begin{tabular}{lccc}
 \hline
-Model / prompt & First attempt & Within 1 retry & Within 2 retries \\
+Model / prompt & First & $\leq$1 retry & $\leq$2 retries \\
 \hline
 \texttt{GPT-5.4} / \texttt{v2} & 300/300 & \- & \- \\
 \hline
@@ -387,21 +517,21 @@ Model / prompt & First attempt & Within 1 retry & Within 2 retries \\
 
 Early failures showed that the model was semantically close to the correct artifact, but often wrong in two pieces of F* syntax: \texttt{event\_month} was sometimes emitted as \texttt{Some 4} instead of \texttt{Some "April"}, and \texttt{intent\_name} was sometimes wrapped as \texttt{Some "..."} even though the field requires a bare quoted string. We therefore revised the prompt to include an exact \texttt{raw\_tm\_intent} template, explicit field-formatting rules, and concrete ``wrong/right'' examples for those recurrent syntax errors. The final prompt revision used for the reported results is included in Appendix~\ref{app:llm-prompt}.
 
-Using the final prompt version, the rerun achieved 300/300 successes on the first attempt, with no first-attempt parser issues observed in the saved trial records. The first-attempt rate was therefore 100\%, with a 95\% Wilson interval of approximately 98.74--100\%.
+Using the final prompt version, the rerun achieved 300/300 successes on the first attempt, with no first-attempt parser issues observed in the saved trial records. The first-attempt rate was therefore 100\%, with a 95\% Wilson interval of approximately 98.74--100\%. This result should be read narrowly: it shows that restricted candidate-artifact generation is practical for the current case study, not that the LLM itself is a reliable business decision maker. Admissibility remains with the type checker.
 
 \section{Limitations and Future Work}
 
-The current evidence is architectural rather than broad empirical. The natural-language handling is narrow, the provider model is simplified, and the evaluation covers limited scenario families. The next steps are to broaden the scenario set, connect admission checks to dynamic state via \textit{control code} generation to understand the power and limits of LLM-generated but proof-validated code.
+The current evidence is architectural rather than broad empirical. The procurement and two-agent examples are explanatory examples, while the implemented prototype focuses on TMF921. The natural-language handling is narrow, the provider model is simplified, and the evaluation covers limited admitted scenario families. Future work should implement the procurement-style business protocol as an executable benchmark, broaden the TMF921 scenario set to include rejected and ambiguous inputs, compare systematically against schema and rules-engine baselines, and connect admission checks to dynamic state via proof-validated control code.
 
 \section{Related Work}
 
-Prior work already points toward validated intermediate artifacts for LLM-assisted systems. Ciri studies output checking for configuration validation \cite{ciri}, while Taghiyev and Aslanbayli use natural language only to produce a typed IR for firewall rules \cite{firewall_nl}. Meaning-Typed Programming similarly argues for semantically structured intermediate representations in LLM-integrated applications \cite{mtp}. Our work follows the same direction, but emphasizes proof-oriented admissibility at the execution boundary.
+Prior work already points toward validated intermediate artifacts for LLM-assisted systems. Ciri studies output checking for configuration validation \cite{ciri}, while Taghiyev and Aslanbayli use natural language only to produce a typed IR for firewall rules \cite{firewall_nl}. Meaning-Typed Programming similarly argues for semantically structured intermediate representations in LLM-integrated applications \cite{mtp}. Our work follows the same direction, but emphasizes business-protocol admissibility: a generated artifact must inhabit a type that captures computed obligations, legal transitions, and local refinements.
 
-On the safety side, Zhang et al. argue that LLM agents should adopt classic security principles such as defense-in-depth and complete mediation \cite{security_principles}. In networking, the Confucius framework shows that multi-agent systems already rely on validation layers and existing tooling to reduce regressions \cite{confucius}. Our contribution is complementary: we focus on the earlier boundary where candidate requests first become eligible for authoritative handling.
+On the safety side, Zhang et al. argue that LLM agents should adopt classic security principles such as defense-in-depth and complete mediation \cite{security_principles}. In networking, the Confucius framework shows that multi-agent systems already rely on validation layers and existing tooling to reduce regressions \cite{confucius}. Our contribution is complementary: we focus on the earlier business boundary where candidate requests first become eligible for authoritative handling.
 
 \section{Conclusion}
 
-In conclusion, this work positions dependent types (encoded in F*) as a practical mechanism for managing the inherent non-determinism of agentic, LLM-driven systems at critical control boundaries such as the TMF921 intent interface. Rather than treating variability in natural language and model outputs as a liability, the approach channels it through proof-oriented validation aligned with the TMF921 standard, where only artifacts that construct valid proofs of intent constraints are admitted. This reframes dependent types not merely as a safety feature, but as a modeling discipline: business rules, operational constraints, and evolving policies are encoded directly as composable types and refinements derived from the TMF921 ontology. Such compositionality enables clean layering—from standards-aligned semantics to provider-specific constraints—making systems easier to manage, audit, and evolve while preserving high assurance.
+This work positions dependent types as a practical business-modeling discipline for LLM-mediated systems. Conversational agents may be non-deterministic, but the business artifacts they produce need not be. By encoding computed constraints, protocol transitions, and local refinements as compositional types, a system can admit only those artifacts that carry machine-checked evidence of business validity. TMF921 intent admission demonstrates the pattern in a standards-based telecom setting: raw natural-language requests become operationally meaningful only after they inhabit the ontology-derived and provider-refined types required for an admission token.
 \appendices
 \section{Prompts}
 \label{app:llm-prompt}

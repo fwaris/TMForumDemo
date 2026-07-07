@@ -109,6 +109,15 @@ Then open:
 http://localhost:5001/demo/
 ```
 
+In VS Code, use the checked-in Run and Debug profile named `default`. Its
+pre-launch task installs the pinned F* checker into `.tools/fstar` and a matching
+Z3 solver into `.tools/z3` on first run, so validation keeps working after the
+repository is moved or cloned elsewhere. You can also bootstrap it manually:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ensure-fstar.ps1
+```
+
 ## Docker
 
 Build and run the container:

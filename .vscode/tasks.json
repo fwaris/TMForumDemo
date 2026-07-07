@@ -1,0 +1,37 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ensure fstar",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/ensure-fstar.ps1"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "build default project",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/Tmf921.IntentManagement.Api/Tmf921.IntentManagement.Api.fsproj"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "prepare default project",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "ensure fstar",
+        "build default project"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
