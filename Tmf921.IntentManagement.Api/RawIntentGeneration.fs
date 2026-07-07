@@ -4,6 +4,7 @@ open System
 open System.IO
 open System.Text
 open System.Text.Json
+open System.Text.Json.Serialization
 open System.Threading
 open System.Threading.Tasks
 open System.ClientModel
@@ -33,6 +34,35 @@ type IRawIntentGenerator =
     abstract member GenerateIntentModuleAsync:
         context: RawIntentGenerationContext * text: string * cancellationToken: CancellationToken ->
             Task<RawIntentGenerationResult>
+
+type CompilerDiagnosticExplanationContext =
+    { NaturalLanguageText: string option
+      OperationalIntent: OperationalIntentRecord option
+      FailedWitness: string option
+      WitnessName: string
+      AdmissionOutcome: string
+      SelectedProfile: string option
+      CompilerOutput: string
+      ModuleText: string }
+
+type ICompilerDiagnosticExplainer =
+    abstract member ExplainCompilerFailureAsync:
+        context: CompilerDiagnosticExplanationContext * cancellationToken: CancellationToken ->
+            Task<ProcessingDiagnostic option>
+
+[<CLIMutable>]
+type CompilerDiagnosticExplanation =
+    { [<JsonPropertyName("message")>]
+      Message: string
+      [<JsonPropertyName("details")>]
+      Details: string option }
+
+[<CLIMutable>]
+type CompilerSourceFileSelection =
+    { [<JsonPropertyName("filePaths")>]
+      FilePaths: string list
+      [<JsonPropertyName("reason")>]
+      Reason: string option }
 
 [<CLIMutable>]
 type ScenarioRawIntentFixture =
@@ -366,6 +396,7 @@ module RawIntentGenerationValidation =
 
 type RawIntentGenerator(chatClient: IChatClient option, options: IntentLlmOptions) =
     let promptVersion = "2026-04-23.fstar-intent.v2"
+    let compilerExplanationPromptVersion = "2026-07-07.compiler-diagnostic.v1"
 
     let diagnostic code message details =
         { Code = code
@@ -550,6 +581,22 @@ Reminder:
             else
                 None)
 
+    let normalizeOptionalString (value: string option) =
+        value
+        |> Option.bind (fun text ->
+            let trimmed = text.Trim()
+            if String.IsNullOrWhiteSpace trimmed then None else Some trimmed)
+
+    let boundedText maxLength (value: string) =
+        if isNull value then
+            ""
+        else
+            let trimmed = value.Trim()
+            if trimmed.Length <= maxLength then
+                trimmed
+            else
+                trimmed.Substring(0, maxLength) + "\n...[truncated]"
+
     let buildChatOptions () =
         let options = ChatOptions()
         options.ModelId <- effectiveOptions.Model
@@ -557,6 +604,202 @@ Reminder:
             options.Temperature <- Nullable effectiveOptions.Temperature
         options.MaxOutputTokens <- Nullable 3500
         options
+
+    let buildCompilerExplanationChatOptions () =
+        let options = buildChatOptions ()
+        options.MaxOutputTokens <- Nullable 900
+        options
+
+    let buildSourceSelectionChatOptions () =
+        let options = buildChatOptions ()
+        options.MaxOutputTokens <- Nullable 700
+        options
+
+    let tryRelativeToRepo (path: string) =
+        let root = repoRoot ()
+        let fullPath = Path.GetFullPath path
+        let rootWithSeparator =
+            if root.EndsWith(string Path.DirectorySeparatorChar, StringComparison.Ordinal) then
+                root
+            else
+                root + string Path.DirectorySeparatorChar
+
+        if fullPath.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase) then
+            Some(fullPath.Substring(rootWithSeparator.Length).Replace('\\', '/'))
+        else
+            None
+
+    let sourceFileManifest () =
+        let root = repoRoot ()
+        [ Path.Combine(root, "Tmf921.IntentManagement.Api", "FStar")
+          Path.Combine(root, "Tmf921.IntentManagement.Api", "FStarDemo") ]
+        |> List.filter Directory.Exists
+        |> List.collect (fun directory ->
+            Directory.EnumerateFiles(directory, "*.fst", SearchOption.TopDirectoryOnly)
+            |> Seq.choose tryRelativeToRepo
+            |> Seq.toList)
+        |> List.distinct
+        |> List.sort
+
+    let tryResolveSourceFile (manifest: string list) (filePath: string) =
+        let normalized = filePath.Trim().Replace('\\', '/')
+
+        if String.IsNullOrWhiteSpace normalized then
+            None
+        else
+            let byExact =
+                manifest
+                |> List.tryFind (fun candidate ->
+                    String.Equals(candidate, normalized, StringComparison.OrdinalIgnoreCase))
+
+            let byFileName =
+                if byExact.IsSome then
+                    None
+                else
+                    manifest
+                    |> List.tryFind (fun candidate ->
+                        String.Equals(Path.GetFileName candidate, Path.GetFileName normalized, StringComparison.OrdinalIgnoreCase))
+
+            byExact
+            |> Option.orElse byFileName
+            |> Option.bind (fun relative ->
+                let root = repoRoot ()
+                let fullPath = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)))
+                let fullRoot = Path.GetFullPath root
+                let rootWithSeparator =
+                    if fullRoot.EndsWith(string Path.DirectorySeparatorChar, StringComparison.Ordinal) then
+                        fullRoot
+                    else
+                        fullRoot + string Path.DirectorySeparatorChar
+
+                if fullPath.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase)
+                   && File.Exists fullPath then
+                    Some(relative, fullPath)
+                else
+                    None)
+
+    let buildSourceSelectionMessages (context: CompilerDiagnosticExplanationContext) (manifest: string list) =
+        let selectedProfile = context.SelectedProfile |> Option.defaultValue "not resolved"
+        let failedWitness = context.FailedWitness |> Option.defaultValue context.WitnessName
+        let manifestText = manifest |> String.concat "\n"
+
+        let systemPrompt =
+            """You select the local source file or files most likely to define the rule behind an F* validation failure.
+
+Rules:
+- Choose from the provided manifest only.
+- Prefer source files defining the failed witness, predicate, constructor, or profile resolver named in the compiler output or generated module.
+- Pick one to three files.
+- Return only structured data."""
+
+        let userPrompt =
+            $"""A TMF921 F* validation failure needs source context for a better human error.
+
+Admission context:
+- admissionOutcome: {context.AdmissionOutcome}
+- failedWitness: {failedWitness}
+- witnessName: {context.WitnessName}
+- selectedProfile: {selectedProfile}
+
+Compiler output:
+```text
+{boundedText 6000 context.CompilerOutput}
+```
+
+Generated/witness F* module:
+```fstar
+{boundedText 5000 context.ModuleText}
+```
+
+Available source files:
+```text
+{manifestText}
+```
+
+Select the source file paths that should be read before explaining the validation failure."""
+
+        [ ChatMessage(ChatRole.System, systemPrompt)
+          ChatMessage(ChatRole.User, userPrompt) ]
+
+    let loadSelectedSourceContext (manifest: string list) (selection: CompilerSourceFileSelection option) =
+        let selectedPaths =
+            selection
+            |> Option.map (fun value -> value.FilePaths)
+            |> Option.defaultValue []
+            |> List.choose (tryResolveSourceFile manifest)
+            |> List.distinctBy fst
+            |> List.truncate 3
+
+        if selectedPaths.IsEmpty then
+            "No local source file was selected."
+        else
+            selectedPaths
+            |> List.map (fun (relative, fullPath) ->
+                let source = File.ReadAllText(fullPath, Encoding.UTF8) |> boundedText 14000
+                $"File: {relative}\n```fstar\n{source}\n```")
+            |> String.concat "\n\n"
+
+    let buildCompilerExplanationMessages (context: CompilerDiagnosticExplanationContext) (sourceContext: string) =
+        let operationalIntent =
+            context.OperationalIntent
+            |> Option.map (fun value -> JsonSerializer.Serialize(value, serializerOptions))
+            |> Option.defaultValue "not available"
+
+        let selectedProfile = context.SelectedProfile |> Option.defaultValue "not resolved"
+        let failedWitness = context.FailedWitness |> Option.defaultValue context.WitnessName
+        let naturalLanguage = context.NaturalLanguageText |> Option.defaultValue "not available"
+
+        let systemPrompt =
+            $"""You translate F* compiler/checker diagnostics into a concise human-facing validation error.
+
+Rules:
+- Treat the compiler output as the source of truth.
+- Use the witness name, selected profile, operational intent, and original request only as context.
+- Explain the failed business/admission condition in plain English.
+- Do not quote raw compiler spans, stack traces, file paths, or F* internals unless needed.
+- Do not propose implementation fixes or rewrite the generated module.
+- Use the source context to identify the business rule behind the type error.
+- If the source context shows a profile or target mapping and the submitted target is not mapped, say that plainly.
+- Include the relevant source file path in details when it improves auditability.
+- Return only structured data with a short message and optional details.
+- Keep the message to one or two sentences.
+
+Current prompt version: {compilerExplanationPromptVersion}"""
+
+        let userPrompt =
+            $"""A TMF921 intent failed dependent-type validation.
+
+Original natural-language request:
+\"\"\"{boundedText 2000 naturalLanguage}\"\"\"
+
+Operational intent JSON:
+```json
+{boundedText 3000 operationalIntent}
+```
+
+Admission context:
+- admissionOutcome: {context.AdmissionOutcome}
+- failedWitness: {failedWitness}
+- witnessName: {context.WitnessName}
+- selectedProfile: {selectedProfile}
+
+Compiler output:
+```text
+{boundedText 8000 context.CompilerOutput}
+```
+
+Generated/witness F* module:
+```fstar
+{boundedText 6000 context.ModuleText}
+```
+
+Relevant source context selected from the local repository:
+{sourceContext}
+
+Write the user-facing reason this request failed validation."""
+
+        [ ChatMessage(ChatRole.System, systemPrompt)
+          ChatMessage(ChatRole.User, userPrompt) ]
 
     let metadata outcome usedFixture fixtureId attempts =
         { Provider = Some "OpenAI"
@@ -783,4 +1026,74 @@ Reminder:
                               PromptText = finalPromptText
                               RawResponseText = finalResponseText
                               Diagnostics = finalDiagnostics }
+            }
+
+    interface ICompilerDiagnosticExplainer with
+        member _.ExplainCompilerFailureAsync(context, cancellationToken) =
+            task {
+                if String.IsNullOrWhiteSpace context.CompilerOutput then
+                    return None
+                else
+                    match chatClient with
+                    | None -> return None
+                    | Some chatClient ->
+                        try
+                            let manifest = sourceFileManifest ()
+                            let! sourceSelection =
+                                task {
+                                    if manifest.IsEmpty then
+                                        return None
+                                    else
+                                        try
+                                            use timeout = new CancellationTokenSource(TimeSpan.FromSeconds(float effectiveOptions.TimeoutSeconds))
+                                            use linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token)
+
+                                            let! response =
+                                                chatClient.GetResponseAsync<CompilerSourceFileSelection>(
+                                                    buildSourceSelectionMessages context manifest,
+                                                    llmStructuredOutputSerializerOptions,
+                                                    buildSourceSelectionChatOptions (),
+                                                    Nullable true,
+                                                    linked.Token)
+
+                                            let mutable parsed = Unchecked.defaultof<CompilerSourceFileSelection>
+
+                                            if response.TryGetResult(&parsed) && not (isNull (box parsed)) then
+                                                return Some parsed
+                                            else
+                                                return None
+                                        with _ ->
+                                            return None
+                                }
+
+                            let sourceContext = loadSelectedSourceContext manifest sourceSelection
+
+                            use timeout = new CancellationTokenSource(TimeSpan.FromSeconds(float effectiveOptions.TimeoutSeconds))
+                            use linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token)
+
+                            let! response =
+                                chatClient.GetResponseAsync<CompilerDiagnosticExplanation>(
+                                    buildCompilerExplanationMessages context sourceContext,
+                                    llmStructuredOutputSerializerOptions,
+                                    buildCompilerExplanationChatOptions (),
+                                    Nullable true,
+                                    linked.Token)
+
+                            let mutable parsed = Unchecked.defaultof<CompilerDiagnosticExplanation>
+
+                            if response.TryGetResult(&parsed) && not (isNull (box parsed)) then
+                                match normalizeOptionalString (Some parsed.Message) with
+                                | Some message ->
+                                    return
+                                        Some(
+                                            diagnostic
+                                                "LLM_COMPILER_EXPLANATION"
+                                                message
+                                                (normalizeOptionalString parsed.Details)
+                                        )
+                                | None -> return None
+                            else
+                                return None
+                        with _ ->
+                            return None
             }

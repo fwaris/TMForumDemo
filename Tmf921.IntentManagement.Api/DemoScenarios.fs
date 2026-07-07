@@ -1187,6 +1187,16 @@ let admission_token_for_demo : admission_token selected_profile =
 
             issue diagnostic.Code message)
 
+    let private displayIssuesFromDiagnostics (diagnostics: ProcessingDiagnostic list) =
+        let hasCompilerExplanation =
+            diagnostics
+            |> List.exists (fun diagnostic -> diagnostic.Code = "LLM_COMPILER_EXPLANATION")
+
+        diagnostics
+        |> issuesFromDiagnostics
+        |> List.filter (fun issue ->
+            not (hasCompilerExplanation && issue.Code = "FSTAR_CHECK_FAILED"))
+
     let private distinctIssues (issues: ValidationIssue list) =
         issues |> List.distinctBy (fun value -> value.Code, value.Message)
 
@@ -1227,7 +1237,14 @@ let admission_token_for_demo : admission_token selected_profile =
             | Some intent ->
                 { new IRawIntentGenerator with
                     member _.GenerateIntentModuleAsync(_, _, _) =
-                        Task.FromResult(generationResultFromReferenceIntent definition intent) }
+                        Task.FromResult(generationResultFromReferenceIntent definition intent)
+
+                  interface ICompilerDiagnosticExplainer with
+                      member _.ExplainCompilerFailureAsync(context, cancellationToken) =
+                          match rawIntentGenerator with
+                          | :? ICompilerDiagnosticExplainer as explainer ->
+                              explainer.ExplainCompilerFailureAsync(context, cancellationToken)
+                          | _ -> Task.FromResult None }
             | None -> rawIntentGenerator
         | None -> rawIntentGenerator
 
@@ -1300,7 +1317,8 @@ let admission_token_for_demo : admission_token selected_profile =
                           "The live LLM pipeline did not produce an operational intent in the supported admission subset."
               | _ -> ()
               yield! tmFailedWitness |> Option.bind failedWitnessIssue |> Option.toList
-              yield! issuesFromDiagnostics record.Diagnostics ]
+              if not tmAccepted then
+                  yield! displayIssuesFromDiagnostics record.Diagnostics ]
             |> distinctIssues
 
         let dependentTm =
@@ -1314,7 +1332,7 @@ let admission_token_for_demo : admission_token selected_profile =
                   yield issue "PROVIDER_NOT_RUN" "Provider witness construction was not completed."
               yield!
                 if tmAccepted then
-                    issuesFromDiagnostics record.Diagnostics
+                    displayIssuesFromDiagnostics record.Diagnostics
                 else
                     [] ]
             |> distinctIssues

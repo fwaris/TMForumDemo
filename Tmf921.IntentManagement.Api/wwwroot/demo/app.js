@@ -93,6 +93,10 @@ function renderIssues(listElement, issues, emptyText) {
   });
 }
 
+function llmCompilerExplanation(issues) {
+  return (issues || []).find((entry) => entry.code === "LLM_COMPILER_EXPLANATION")?.message || null;
+}
+
 const aiFailureMessages = {
   OPENAI_QUOTA_EXHAUSTED: "The public demo's monthly AI budget has been used up. Checked-in scenarios still work; live ad-hoc normalization will resume when the quota resets.",
   OPENAI_RATE_LIMITED: "The AI service is busy. Please wait a moment and try again.",
@@ -183,6 +187,11 @@ function providerSummaryText(validation) {
   }
 
   if (provider.accepted === false) {
+    const explanation = llmCompilerExplanation(provider.issues);
+    if (explanation) {
+      return explanation;
+    }
+
     return `Provider witness fails at ${provider.failedWitness || "provider_checked_intent"}.`;
   }
 
@@ -196,9 +205,12 @@ function jsonSummaryText(validation) {
 }
 
 function tmSummaryText(validation) {
-  return validation.dependentTm.accepted
-    ? "A TR292/common-core witness can be constructed from the normalized intent."
-    : `TR292/common-core witness construction stops at ${validation.dependentTm.failedWitness || "the common-core stage"}.`;
+  if (validation.dependentTm.accepted) {
+    return "A TR292/common-core witness can be constructed from the normalized intent.";
+  }
+
+  const explanation = llmCompilerExplanation(validation.dependentTm.issues);
+  return explanation || `TR292/common-core witness construction stops at ${validation.dependentTm.failedWitness || "the common-core stage"}.`;
 }
 
 function renderConstraintTrace(trace) {

@@ -413,6 +413,83 @@ module IntentPipeline =
               yield! checks.TmWitness |> Option.map (fun value -> value.Diagnostics) |> Option.defaultValue []
               yield! checks.ProviderWitness |> Option.map (fun value -> value.Diagnostics) |> Option.defaultValue [] ]
 
+    let private checkerOutput (result: IntentAdmission.WitnessCheckResult) =
+        let diagnosticText (diagnostic: ProcessingDiagnostic) =
+            match diagnostic.Details with
+            | Some details when not (String.IsNullOrWhiteSpace details) ->
+                $"{diagnostic.Code}: {diagnostic.Message}\n{details}"
+            | _ -> $"{diagnostic.Code}: {diagnostic.Message}"
+
+        [ result.Stdout
+          result.Stderr
+          yield! result.Diagnostics |> List.map diagnosticText ]
+        |> List.filter (String.IsNullOrWhiteSpace >> not)
+        |> String.concat "\n\n"
+
+    let private failedCompilerCheck (checks: IntentAdmission.AdmissionCheckBundle) =
+        if not checks.CandidateCheck.Success then
+            Some(
+                checks.FirstFailedWitness |> Option.defaultValue "candidate_module_compile",
+                "candidate_module",
+                checks.CandidateCheck
+            )
+        else
+            match checks.TmWitness, checks.ProviderWitness with
+            | Some tmResult, _ when not tmResult.Success ->
+                Some(
+                    checks.FirstFailedWitness |> Option.defaultValue "tm_witness",
+                    "tm_witness",
+                    tmResult
+                )
+            | _, Some providerResult when not providerResult.Success ->
+                Some(
+                    checks.FirstFailedWitness |> Option.defaultValue "provider_witness",
+                    "provider_witness",
+                    providerResult
+                )
+            | _ -> None
+
+    let private compilerExplainer repairState =
+        repairState
+        |> Option.bind (fun state ->
+            match state.Generator with
+            | :? ICompilerDiagnosticExplainer as explainer -> Some explainer
+            | _ -> None)
+
+    let private repairableGeneratorFailure (checks: IntentAdmission.AdmissionCheckBundle) =
+        if not checks.CandidateCheck.Success then
+            true
+        else
+            match checks.FirstFailedWitness with
+            | Some "candidate_module_compile"
+            | Some "measurable_intent"
+            | Some "quantity_checked_intent" -> true
+            | _ -> false
+
+    let private explainCompilerFailureAsync repairState rawText operationalIntent checks =
+        task {
+            match compilerExplainer repairState, failedCompilerCheck checks with
+            | Some explainer, Some(failedWitness, witnessName, result) ->
+                let output = checkerOutput result
+
+                if String.IsNullOrWhiteSpace output then
+                    return None
+                else
+                    return!
+                        explainer.ExplainCompilerFailureAsync(
+                            { NaturalLanguageText = rawText
+                              OperationalIntent = operationalIntent
+                              FailedWitness = Some failedWitness
+                              WitnessName = witnessName
+                              AdmissionOutcome = checks.AdmissionOutcome
+                              SelectedProfile = checks.SelectedProfile
+                              CompilerOutput = output
+                              ModuleText = result.ModuleText },
+                            CancellationToken.None
+                        )
+            | _ -> return None
+        }
+
     let private buildNaturalLanguageFailureOutcome
         now
         intentId
@@ -482,6 +559,7 @@ module IntentPipeline =
                     not metadata.UsedFixture
                     && state.RetryCount < checkerRepairRetryLimit
                     && checks.AdmissionOutcome <> "provider_admitted"
+                    && repairableGeneratorFailure checks
                 | _ -> false
 
             if canRetryCheckerFailure then
@@ -575,6 +653,9 @@ module IntentPipeline =
             else
                 let operationalIntent = IntentAdmission.toOperationalIntentRecord candidate.Intent
                 let canonical = IntentAdmission.toCanonicalIntent candidate.Intent
+                let! compilerExplanation =
+                    explainCompilerFailureAsync repairState rawText (Some operationalIntent) checks
+
                 let ontologyValidation =
                     JsonSerializer.SerializeToElement(canonical, serializerOptions)
                     |> RawIntentContracts.validateOntologyRawIntent
@@ -590,6 +671,7 @@ module IntentPipeline =
                         [ yield! checks.CandidateCheck.Diagnostics
                           yield! checks.TmWitness |> Option.map (fun value -> value.Diagnostics) |> Option.defaultValue []
                           yield! checks.ProviderWitness |> Option.map (fun value -> value.Diagnostics) |> Option.defaultValue []
+                          yield! compilerExplanation |> Option.toList
                           yield! ontologyValidation.Issues ]
 
                 let artifacts =
