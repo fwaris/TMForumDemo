@@ -14,8 +14,13 @@
 
   <ItemGroup>
     <Compile Include="Domain.fs" />
+    <Compile Include="PurchasingDomain.fs" />
     <Compile Include="Store.fs" />
     <Compile Include="ShellResources.fs" />
+    <Compile Include="PurchasingEvents.fs" />
+    <Compile Include="PurchasingProofChecker.fs" />
+    <Compile Include="PurchasingSessions.fs" />
+    <Compile Include="PurchasingOpa.fs" />
     <Compile Include="IntentAdmission.fs" />
     <Compile Include="RawIntentGeneration.fs" />
     <Compile Include="Routing.fs" />
@@ -24,6 +29,7 @@
     <Compile Include="BenchmarkRunner.fs" />
     <Compile Include="Controllers/HubController.fs" />
     <Compile Include="Controllers/DemoController.fs" />
+    <Compile Include="Controllers/PurchasingController.fs" />
     <Compile Include="Controllers/IntentController.fs" />
     <Compile Include="Controllers/IntentReportController.fs" />
     <Compile Include="Controllers/IntentSpecificationController.fs" />

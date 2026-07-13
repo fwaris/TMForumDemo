@@ -52,7 +52,8 @@ let policy_checked : policy_checked_intent selected_profile success_intent =
   mk_policy_checked selected_profile success_intent
 
 let provider_checked : provider_checked_intent selected_profile success_intent =
-  mk_provider_checked selected_profile success_intent
+  compose_provider_evidence selected_profile success_intent window_checked
+    profiled capacity_checked latency_checked load_latency_checked policy_checked
 
-let admission_token_for_demo : admission_token selected_profile =
+let admission_token_for_demo : admission_token selected_profile success_intent =
   issue_admission_token selected_profile success_intent provider_checked

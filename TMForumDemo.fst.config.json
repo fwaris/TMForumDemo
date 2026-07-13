@@ -3,6 +3,8 @@
   "options": [],
   "include_dirs": [
     "Tmf921.IntentManagement.Api/FStar",
-    "Tmf921.IntentManagement.Api/FStarDemo"
+    "Tmf921.IntentManagement.Api/FStar/Purchasing",
+    "Tmf921.IntentManagement.Api/FStarDemo",
+    "Tmf921.IntentManagement.Api/FStarDemo/Purchasing"
   ]
 }

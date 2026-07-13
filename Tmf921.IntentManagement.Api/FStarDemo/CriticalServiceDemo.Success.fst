@@ -52,7 +52,8 @@ let policy_witness : policy_checked_intent selected_profile candidate_intent =
   mk_policy_checked selected_profile candidate_intent
 
 let provider_witness : provider_checked_intent selected_profile candidate_intent =
-  mk_provider_checked selected_profile candidate_intent
+  compose_provider_evidence selected_profile candidate_intent window_witness
+    profiled_witness capacity_witness latency_witness load_latency_witness policy_witness
 
-let admission_token_for_demo : admission_token selected_profile =
+let admission_token_for_demo : admission_token selected_profile candidate_intent =
   issue_admission_token selected_profile candidate_intent provider_witness

@@ -14,8 +14,9 @@ type profile =
   | CriticalCareStandard
   | UnsupportedProfile
 
-type admission_token (p:profile) = {
+type admission_token_data = {
   profile:profile;
+  admitted_intent:raw_tm_intent;
   admitted_intent_name:string;
   max_primary_devices:nat;
   max_auxiliary_endpoints:nat;
@@ -23,6 +24,16 @@ type admission_token (p:profile) = {
   max_admitted_latency_ms:nat;
   latency_pressure_budget:nat
 }
+
+(* The token is indexed by both the selected profile and the exact intent.
+ * A token checked for one request cannot be consumed as authority for another
+ * structurally different request, even when both resolve to the same profile. *)
+type admission_token (p:profile) (i:raw_tm_intent) =
+  t:admission_token_data {
+    t.profile = p /\
+    t.admitted_intent == i /\
+    t.admitted_intent_name = i.intent_name
+  }
 
 let profile_supported (p:profile) : bool =
   match p with
@@ -203,21 +214,52 @@ let mk_policy_checked
   : policy_checked_intent p i =
   i
 
+(* Explicit, independently composable provider evidence.  The exact profile and
+ * intent indices on every field prevent mixing witnesses from two requests. *)
+type provider_admission_evidence (p:profile) (i:raw_tm_intent) = {
+  window_evidence:window_checked_intent i;
+  profile_evidence:profiled_intent p i;
+  capacity_evidence:capacity_checked_intent p i;
+  latency_evidence:latency_checked_intent p i;
+  load_latency_evidence:load_latency_checked_intent p i;
+  policy_evidence:policy_checked_intent p i
+}
+
+(* Compatibility name retained for generated runtime modules.  It now denotes
+ * the evidence bundle rather than another cumulative alias of raw_tm_intent. *)
 type provider_checked_intent (p:profile) (i:raw_tm_intent) =
-  v:raw_tm_intent{ v == i /\ common_core_valid v /\ window_ok v /\ profile_matches p v /\ capacity_ok p v /\ latency_envelope_ok p v /\ device_latency_pressure_ok p v /\ policy_ok v }
+  provider_admission_evidence p i
+
+let compose_provider_evidence
+  (p:profile)
+  (i:raw_tm_intent)
+  (window:window_checked_intent i)
+  (profiled:profiled_intent p i)
+  (capacity:capacity_checked_intent p i)
+  (latency:latency_checked_intent p i)
+  (load_latency:load_latency_checked_intent p i)
+  (policy:policy_checked_intent p i)
+  : provider_admission_evidence p i =
+  { window_evidence = window;
+    profile_evidence = profiled;
+    capacity_evidence = capacity;
+    latency_evidence = latency;
+    load_latency_evidence = load_latency;
+    policy_evidence = policy }
 
 let mk_provider_checked
   (p:profile)
   (i:raw_tm_intent{ common_core_valid i /\ window_ok i /\ profile_matches p i /\ capacity_ok p i /\ latency_envelope_ok p i /\ device_latency_pressure_ok p i /\ policy_ok i })
   : provider_checked_intent p i =
-  i
+  compose_provider_evidence p i i i i i i i
 
 let issue_admission_token
   (p:profile)
   (i:raw_tm_intent)
-  (_checked:provider_checked_intent p i)
-  : admission_token p =
+  (_evidence:provider_admission_evidence p i)
+  : admission_token p i =
   { profile = p;
+    admitted_intent = i;
     admitted_intent_name = i.intent_name;
     max_primary_devices = max_primary_devices p;
     max_auxiliary_endpoints = max_auxiliary_endpoints p;

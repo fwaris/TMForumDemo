@@ -1323,9 +1323,10 @@ let policy_witness : ProviderIntentAdmission.policy_checked_intent selected_prof
   ProviderIntentAdmission.mk_policy_checked selected_profile {candidateTerm}
 
 let provider_witness : ProviderIntentAdmission.provider_checked_intent selected_profile {candidateTerm} =
-  ProviderIntentAdmission.mk_provider_checked selected_profile {candidateTerm}
+  ProviderIntentAdmission.compose_provider_evidence selected_profile {candidateTerm} window_witness
+    profiled_witness capacity_witness latency_witness load_latency_witness policy_witness
 
-let admission_token_for_demo : ProviderIntentAdmission.admission_token selected_profile =
+let admission_token_for_demo : ProviderIntentAdmission.admission_token selected_profile {candidateTerm} =
   ProviderIntentAdmission.issue_admission_token selected_profile {candidateTerm} provider_witness
 """
 

@@ -1,0 +1,393 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{listings}
+\usepackage{array,tabularx}
+\usepackage{float}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-}
+\Urlmuskip=0mu plus 1mu\relax
+
+\lstdefinestyle{fstar}{
+  basicstyle=\scriptsize\ttfamily,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  keepspaces=true,
+  showstringspaces=false,
+  captionpos=b
+}
+
+\begin{document}
+
+\title{Proof-Checked Business Conversations:\\
+Verified Cloud Allocation and Composable Intent Admission}
+\titlerunning{Proof-Checked Business Conversations}
+
+% iFS regular research papers are reviewed double blind. Restore author and
+% institute metadata only for the camera-ready version.
+\author{Anonymous Authors}
+\authorrunning{Anonymous Authors}
+\institute{}
+
+\maketitle
+
+\begin{abstract}
+Conversational business systems increasingly turn natural-language goals into artifacts that allocate money and infrastructure. Validation of the final record is insufficient when its authority depends on a computed plan and on evidence collected across revisions. We present an executable cloud-purchasing protocol in which F* dependent types connect a request, an inventory snapshot, a cost-minimal multi-zone GPU allocation, an allocation-derived quote, and budget, security, approval, and residency attestations. The bounded allocator returns a plan whose type proves capacity, redundancy, concentration, regional, and minimal-cost properties. Later witnesses are indexed by exactly the facts they certify, so an amendment invalidates only affected evidence and stale evidence cannot compose into an issuable order. A guided chat demonstrates an 80-GPU purchase, a 100-GPU amendment, and a regulated-workload extension. We compare the same canonical snapshots with JSON Schema, procedural F\#, and OPA/Rego. These baselines may express or recompute the same predicates; the distinction is that dependent types place the computation, its certificate, and the consumer's authority in one checked interface. We then show TMF921 intent admission as a second-domain instantiation of the same composition pattern. The result is a precise trust boundary around non-deterministic conversation without treating the language model as a business authority.
+\keywords{Business modeling \and Dependent types \and Verified computation
+  \and Cloud purchasing \and Intent management}
+\end{abstract}
+
+\section{Introduction}
+
+Natural language is becoming an operational interface. An employee asks for cloud capacity, an agent revises a quote, or a network operator submits a service intent. The conversation may be flexible, but the resulting authority must not be: a purchase order should identify an allocation that fits inventory, satisfies resilience policy, is priced exactly, and carries evidence tied to the same business facts.
+
+This is more than static record validation. Consider purchasing 80 H100 GPUs across availability zones. Before checking budget or approval policy, the system must solve a constrained allocation problem. The selected counts must sum to 80, fit a particular inventory snapshot, place 20--50\% of the request in each of three zones, and minimize cost. Pricing must be derived from that exact plan. When the buyer changes the request to 100 GPUs, an approval for the old quote must not authorize the new one; when only workload classification changes, commercial evidence should remain reusable while security and residency evidence change.
+
+JSON Schema can define representable structure and local bounds \cite{json_schema_validation}. Procedural code and policy engines such as Open Policy Agent (OPA) can perform general computation and evaluate the same predicates \cite{opa_docs,opa_policy_language}. Our claim is not that they are computationally incapable. The problem is composition at an authority boundary: a generator returns a plan, a validator approves a snapshot, later services produce attestations, and a consumer must ensure that every result refers to precisely the data it uses. Conventional solutions can enforce this, but only by adding immutable identifiers, certificates, sealed result types, and disciplined consumers.
+
+Dependent types make that relationship the interface. Via propositions-as-types \cite{propositions_as_types}, an allocation can be returned together with machine-checked feasibility and optimality properties; a quote can be indexed by that allocation; and a purchase-ready value can require evidence indexed by the quote and request. F* combines dependent refinements with SMT-backed proof automation \cite{fstar_site,fstar_popl,z3_smt_solver}, making this pattern executable for a deliberately bounded procurement problem.
+
+This paper makes four contributions:
+\begin{enumerate}
+\item An executable cloud-purchasing showcase centered on verified allocation and allocation-derived total cost of ownership (TCO), rather than a sequence of Boolean validation gates.
+\item A compositional evidence model in which budget, security, approval, and residency witnesses depend only on the facts they certify, enabling selective reuse and mechanically excluding stale or mixed evidence.
+\item A fair four-lane comparison with JSON Schema, procedural F\#, OPA/Rego, and F*, separating predicate expressiveness from checked construction and consumption guarantees.
+\item A transfer of the pattern to TM Forum TMF921 intent admission, demonstrating that cloud purchasing is the primary case and telecom intent admission is a second instantiation rather than a one-off architecture.
+\end{enumerate}
+
+\section{Running Case: A Computational Purchase}
+\label{sec:running-case}
+
+The showcase purchases from synthetic vendor ``Nimbus Compute'' using H100 inventory in three zones of the approved region \texttt{us-east-1}. Prices are integral dollars per GPU-month; the implementation represents all money in cents. Approval policy requires Manager authority through \$100,000, Director plus Finance through \$900,000, and VP plus Finance above \$900,000.
+
+\begin{table}[t]
+\centering
+\caption{Synthetic inventory snapshot.}
+\label{tab:inventory}
+\begin{tabular}{lrr}
+\hline
+Zone & Capacity & \$/GPU-month \\
+\hline
+\texttt{us-east-1a} & 40 & 920 \\
+\texttt{us-east-1b} & 50 & 900 \\
+\texttt{us-east-1c} & 30 & 880 \\
+\hline
+\end{tabular}
+\end{table}
+
+For requested quantity $N$, an allocation $x=(x_a,x_b,x_c)$ is feasible exactly when
+\begin{align}
+x_a+x_b+x_c &= N,                                      \label{eq:sum}\\
+0 < x_z &\leq \mathit{capacity}_z,                     \label{eq:capacity}\\
+5x_z &\geq N \quad\wedge\quad 2x_z \leq N             \label{eq:concentration}
+\end{align}
+for every participating zone $z$, and every zone belongs to the approved region. Equation~\eqref{eq:concentration} gives a 20\% minimum and 50\% maximum per zone. Among feasible values, the allocator minimizes monthly cost $\sum_z x_zp_z$.
+
+The quote is a deterministic function of the verified allocation. For term $m$, quantity $N$, and prices $p_z$ in cents,
+\begin{align}
+C &= m\sum_z x_zp_z, \\
+S &= mN(1000), \\
+D &= \begin{cases}\lfloor 1000C/10000\rfloor,&N\geq50\land m\geq12\\0,&\text{otherwise,}\end{cases}\\
+T &= C+S-D.                                             \label{eq:tco}
+\end{align}
+$C$ is compute term cost, $S$ is one TB of storage per GPU at \$10/TB-month, $D$ is a 1,000-basis-point compute discount, and $T$ is term TCO. The floor operation makes rounding explicit even when a future price does not divide evenly to a cent.
+
+\subsection{Three-Act Conversation}
+
+\textbf{Act I---initial request.} The buyer requests 80 H100 GPUs for 12 months, cost center \texttt{AI-42}, and a confidential workload. Exhaustive allocation yields $(16,34,30)$. Compute term cost is \$860,640; storage is \$9,600; discount is \$86,064; and TCO is \$784,176. A synthetic \$800,000 reservation, vendor/region/workload security clearance, and Director plus Finance approvals allow construction of a purchase-ready value. Issuance still waits for explicit buyer confirmation.
+
+\textbf{Act II---quantity amendment.} Before issuance, the buyer changes the
+quantity to 100. The new optimum is $(20,50,30)$. Its \$981,840 TCO comprises
+\$1,077,600 compute and \$12,000 storage, less a \$107,760 discount. Security is
+reusable because vendor, region, and workload did not change. The old
+allocation, quote, reservation, and approval cannot compose with the new
+revision. A \$1,000,000 reservation and VP plus Finance approvals discharge the
+new obligations.
+
+\textbf{Act III---regulated extension.} The buyer reclassifies the unchanged purchase as regulated US healthcare data. Allocation, quote, budget, and approval remain reusable. Security is refreshed because its indexed workload changed, and the regulated profile introduces a separately authored residency witness. This addition requires no changes to allocation, pricing, budget, or approval modules. Final confirmation atomically consumes the reservation and emits the issued order.
+
+An additional inventory-revision scenario changes capacity without changing quantity. Because the allocation is indexed by the inventory snapshot, a plan for \texttt{inv1} cannot be presented where a plan for \texttt{inv2} is required.
+
+\section{Verified Allocation and Pricing}
+\label{sec:allocation}
+
+\subsection{Bounded Optimal Allocator}
+
+The F* model separates a \texttt{commercial\_need} from an \texttt{inventory\_snapshot}. An \texttt{allocation n inv} contains counts for the three zones and is already indexed by both inputs. The implementation enumerates bounded $x_a$ and $x_b$, derives $x_c=N-x_a-x_b$ when nonnegative, retains feasible candidates, and selects the least-cost candidate using a deterministic tie-break. Its checked interface is:
+
+\begin{lstlisting}[style=fstar,caption={The allocator returns a feasible, cost-minimal value.},label={lst:allocate}]
+type optimal_allocation
+  (n:commercial_need)
+  (inv:inventory_snapshot) =
+  a:allocation n inv {
+    forall (a':allocation n inv).
+      monthly_compute_cost inv a <=
+      monthly_compute_cost inv a'
+  }
+
+type allocation_search_result
+  (n:commercial_need)
+  (inv:inventory_snapshot) =
+  r:option (optimal_allocation n inv) {
+    match r with
+    | None -> forall (_:allocation n inv). False
+    | Some _ -> True
+  }
+
+val allocate :
+  n:commercial_need ->
+  inv:inventory_snapshot ->
+  Tot (allocation_search_result n inv)
+\end{lstlisting}
+
+The bounded search is intentionally transparent: completeness is established over the finite capacity range, and every returned value carries the feasibility and minimality proposition needed downstream. For the snapshot in Table~\ref{tab:inventory}, assigning the cheapest zone to its capacity and satisfying concentration bounds yields the exact optima reported above. An independent brute-force oracle is retained for differential testing; it is not part of the trusted proof.
+
+\subsection{Allocation-Indexed Quote}
+
+The named refinement \texttt{optimal\_allocation n inv} is the feasible, globally minimal value returned by \texttt{allocate}. The quote type depends on the need, snapshot, and that optimal allocation:
+\begin{lstlisting}[style=fstar,caption={Allocation-derived price fields (abridged).},label={lst:quote}]
+type checked_quote
+  (n:commercial_need)
+  (inv:inventory_snapshot)
+  (a:optimal_allocation n inv) =
+  q:quote_data {
+    q.compute_term_cents =
+      compute_term_cost n inv a /\
+    q.storage_term_cents = storage_term_cost n /\
+    q.discount_cents = discount_amount n inv a /\
+    q.total_term_cents = total_term_cost n inv a
+  }
+\end{lstlisting}
+
+Consequently, changing any count, SKU, price, term, quantity, or snapshot identity changes the type expected by later functions. A forged total is not merely a record that happens to fail a validator; it cannot inhabit the quote type used to build the order.
+
+\section{Composable Evidence and Issuance}
+\label{sec:evidence}
+
+The purchase request is projected so that evidence depends only on relevant facts:
+\begin{itemize}
+\item \texttt{commercial\_need}: SKU, region, quantity, and term;
+\item \texttt{purchase\_context}: commercial need, cost center, and workload;
+\item \texttt{budget\_reservation cost\_center quote};
+\item \texttt{security\_clearance vendor region workload};
+\item \texttt{approval cost\_center quote}; and
+\item \texttt{residency\_clearance allocated\_zones workload}.
+\end{itemize}
+The standard profile needs no residency witness; the regulated profile does. Their common composition boundary is:
+
+\begin{lstlisting}[style=fstar,caption={Pure construction of purchase-ready authority.},label={lst:compose-ready}]
+val compose_ready :
+  p:purchase_profile ->
+  r:purchase_context ->
+  inv:inventory_snapshot ->
+  a:optimal_allocation r.commercial inv ->
+  q:checked_quote r.commercial inv a ->
+  e:purchase_evidence p r inv a q ->
+  Tot (purchase_order_ready p r inv a q)
+\end{lstlisting}
+
+Figure~\ref{fig:evidence-dag} makes the composition explicit. The quantity amendment changes the request-to-allocation-to-quote path and therefore budget and approval, but not security. The workload amendment changes security and adds residency without perturbing commercial evidence.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  n/.style={draw,rounded corners=1pt,fill=blue!6,align=center,font=\scriptsize,inner sep=3pt},
+  e/.style={draw,rounded corners=1pt,fill=green!8,align=center,font=\scriptsize,inner sep=3pt},
+  a/.style={draw,rounded corners=1pt,fill=orange!10,align=center,font=\scriptsize,inner sep=3pt},
+  edge/.style={-{Latex[length=1.5mm]},semithick}
+]
+\node[n] (need) at (0,3.2) {commercial need};
+\node[n] (inv) at (3.0,3.2) {inventory\\snapshot};
+\node[a] (alloc) at (1.5,2.2) {verified allocation};
+\node[a] (quote) at (1.5,1.15) {exact quote};
+\node[e] (budget) at (-0.2,0.1) {budget};
+\node[e] (approval) at (1.5,0.1) {approval};
+\node[n] (context) at (5.8,3.2) {vendor, region,\\ workload};
+\node[e] (security) at (4.65,1.15) {security};
+\node[e] (residency) at (6.1,0.1) {residency\\ if regulated};
+\node[a] (ready) at (2.9,-1.05) {purchase-order ready};
+\draw[edge] (need) -- (alloc);
+\draw[edge] (inv) -- (alloc);
+\draw[edge] (alloc) -- (quote);
+\draw[edge] (quote) -- (budget);
+\draw[edge] (quote) -- (approval);
+\draw[edge] (context) -- (security);
+\draw[edge] (context) -- (residency);
+\draw[edge] (alloc.east) -| (residency.north);
+\draw[edge] (budget) -- (ready);
+\draw[edge] (approval) -- (ready);
+\draw[edge] (security) -- (ready);
+\draw[edge] (residency) -- (ready);
+\draw[edge] (quote) -- (ready);
+\end{tikzpicture}%
+}
+\caption{Evidence dependency graph. Indexing exposes exactly which witnesses survive a revision.}
+\label{fig:evidence-dag}
+\end{figure}
+
+The host runtime seals a successfully checked term as the opaque host type
+\[
+  \mathtt{CheckedPurchaseOrderReady}.
+\]
+Only this type can reach the commit function. Commit atomically consumes the
+named mock budget reservation and creates an
+\(\mathtt{IssuedPurchaseOrder}\); a second or concurrent use fails. The
+serialized order records request, inventory, allocation, and quote digests;
+attestation identifiers; checker and policy versions; and hashes of the F*
+model, generated F* module, OPA policy, and JSON Schema.
+
+This boundary follows the proof-carrying-code principle that a consumer checks evidence before granting authority \cite{proof_carrying_code}. It also prevents a conversational statement such as ``Alice approves'' from becoming evidence: the LLM may extract that statement as an untrusted claim, but only the approval adapter can return the indexed witness.
+
+\section{Prototype and Comparison Lanes}
+\label{sec:prototype}
+
+The prototype extends the existing F\#/ASP.NET Core TMF921 service \cite{fsharp} with an in-memory purchasing subsystem. A session API creates, reads, advances, and deletes conversations. Each immutable session revision contains the canonical request and inventory, allocation and alternatives summary, itemized TCO, evidence graph, cross-lane outcomes, diagnostics, generated artifacts and hashes, and optional issued order. The \texttt{/purchase/} interface presents the guided transcript, inventory bars, constraint status, TCO, and evidence reuse/invalidation. The fixed three-act route works without an API key; optional free-form text is translated to a structured \texttt{PurchaseEvent}. The LLM proposes events only and never computes allocation or creates authoritative attestations.
+
+Each canonical snapshot is supplied to four lanes:
+\begin{enumerate}
+\item \textbf{JSON Schema Draft 2020-12} checks shape, required fields, enums, and representable local bounds \cite{json_schema_validation}.
+\item \textbf{Procedural F\#} independently allocates and returns named post-hoc validation failures.
+\item \textbf{OPA/Rego} uses a pinned OPA v1.17.0 bundle to enumerate feasible plans, check minimality, recompute TCO, and evaluate evidence policies \cite{opa_docs,opa_bundles,opa_v117_release}.
+\item \textbf{F*} computes the allocation and quote and constructs indexed evidence and purchase-ready values.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Comparison at the authoritative consumer boundary. ``Application'' means the property is possible but depends on an additional application convention or sealing layer.}
+\label{tab:comparison}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.29\textwidth}*{4}{>{\centering\arraybackslash}X}@{}}
+\hline
+Capability & JSON Schema & Procedural F\# & OPA/Rego & F* dependent result \\
+\hline
+Record shape/local bounds & Native & Native & Native & Native \\
+General allocation computation & No & Native & Native & Native \\
+Feasibility/minimality decision & No & Post-hoc & Policy result & Return-type proposition \\
+Exact input/result binding & Application & Application & Application & Type index \\
+Selective evidence reuse & Application & Application & Application & Dependency index \\
+Consumer requires certified result & Application & Opaque wrapper & Opaque wrapper & Function signature \\
+\hline
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:comparison} avoids a weak baseline. Procedural F\# and OPA are expected to reach the same decision as F* when they are correctly rerun on the same immutable snapshot. The distinction is where the guarantee lives. Their ordinary result is data that a later consumer must correlate and honor. The F* lane's result type carries the correlation, and the downstream signature refuses a result indexed by different inputs. A conventional implementation can emulate this property by adding a certificate, hashes, an opaque checked type, and a restricted consumer---in effect, reconstructing the relevant typed boundary.
+
+Only the F* lane authorizes the demonstration commit. The other lanes remain observational baselines so disagreement is visible and cannot silently expand authority.
+
+\section{TMF921 as a Second Instantiation}
+\label{sec:tmf921}
+
+TM Forum's TMF921 Intent Management API accepts structured or natural-language intent expressions \cite{tmf921_spec,tmf921_api_page}. The repository's original case projects a selected TM Forum Intent Ontology fragment into F* and layers provider-specific capacity, latency, reporting, and safety refinements over the standards-aligned types \cite{tr292_tio,tr290a,tr292d,tr292i}. This remains useful, but it is now presented as transfer evidence for the general composition pattern.
+
+\begin{table}[t]
+\centering
+\caption{The same checked-construction pattern in two domains.}
+\label{tab:transfer}
+\begin{tabular}{p{.46\textwidth}p{.46\textwidth}}
+\hline
+Cloud purchasing & TMF921 intent admission \\
+\hline
+Need + inventory snapshot & Intent + ontology projection \\
+Verified allocation & Measurable intent witnesses \\
+Allocation-indexed quote & Profile-indexed provider evidence \\
+Business evidence bundle & Capacity/policy evidence bundle \\
+Purchase-ready authority & Admission token \\
+\hline
+\end{tabular}
+\end{table}
+
+The internal TMF921 model indexes the admission token by both provider profile and exact intent. Provider admission consumes an explicit evidence bundle, so evidence for one intent cannot be mixed with another even if both share a profile. External TMF921 wire contracts and scenario behavior remain unchanged. Thus the network path has the same form as purchasing:
+\[
+\mathit{candidate}\rightarrow\mathit{indexed\ evidence}
+\rightarrow\mathit{checked\ authority}.
+\]
+
+\section{Evaluation Methodology}
+\label{sec:evaluation}
+
+The evaluation is artifact-driven; we do not report hand-entered performance or reliability numbers. A scenario runner freezes tool versions, request and inventory hashes, F*/OPA module hashes, outcomes, and timing samples in a reproducibility manifest. LLM extraction reliability is measured separately from admission soundness because guided scenarios do not require an LLM.
+
+The evaluation addresses five questions:
+\begin{itemize}
+\item \textbf{RQ1---Verified computation:} Does the F* allocator return a feasible minimum-cost plan exactly when one exists in the bounded domain?
+\item \textbf{RQ2---Cross-lane agreement:} Do procedural, OPA, and F* lanes agree on feasibility, optimality, TCO, and business admission?
+\item \textbf{RQ3---Revision safety:} Which witnesses survive quantity, inventory, vendor, region, cost-center, and workload amendments?
+\item \textbf{RQ4---Extension:} Can residency be added without modifying allocation, pricing, budget, or approval modules?
+\item \textbf{RQ5---Feasibility:} What are median and p95 allocator, OPA, checker, and guided-turn latencies?
+\end{itemize}
+
+For RQ1, the runner enumerates request quantities and multiple inventory snapshots and compares every plan with an independent bounded brute-force oracle. It checks the exact 80-GPU $(16,34,30)$ and 100-GPU $(20,50,30)$ optima and the TCO values from Section~\ref{sec:running-case}. For RQ2, differential tests supply identical canonical snapshots to all semantic lanes; schema-valid semantic negatives include wrong totals, capacity overflow, concentration violations, nonminimal plans, ineligible discounts, insufficient or expired budget, unsafe vendor or region, missing encryption, insufficient approval authority, and stale or missing residency evidence. OPA and procedural tests are expected to agree with F* over this bounded policy matrix.
+
+For RQ3--RQ4, compile-positive fixtures construct valid orders and compile-negative fixtures intentionally mix request, inventory, allocation, quote, budget, approval, security, or residency indices. The negative fixtures must fail checking. Runtime tests cover expiry between readiness and commit, single-use reservation consumption, and concurrent commit attempts. RQ5 records repeated warm and cold runs without conflating optional LLM latency with deterministic admission.
+
+\section{Discussion and Limitations}
+
+\textbf{What the result establishes.} Dependent types do not give F* exclusive access to optimization or policy predicates. They make a computed result and its proof relevant to the type of every consumer. This closes a common gap between ``the validator approved something'' and ``the operation consumes exactly what was approved.'' Fine-grained indices additionally expose composability: unrelated evidence survives amendments without weakening exact binding.
+
+\textbf{Trusted computing base.} The proof establishes consistency and legal composition of accepted facts, not the truth of external facts. Inventory, catalog, budget, security, approval, and residency adapters; the clock snapshot; F* checker bridge; host sealing code; and atomic reservation store remain trusted. Attestations are signed or synthetic adapter outputs, never facts inferred solely from chat. Audit hashes make substitutions visible outside F* but do not themselves prove adapter honesty.
+
+\textbf{Bounded computation.} Exhaustive search is appropriate for three zones and small capacities because its completeness argument is inspectable. It is not a claim that enumeration scales to production cloud placement. A larger solver-backed optimizer could preserve the same dependent interface if it returned a checked certificate. Likewise, OPA enumeration is a comparison workload, not a recommended general-purpose optimizer.
+
+\textbf{Model scope.} The inventory, vendors, prices, approvals, and attestations are synthetic. The prototype performs no real purchase. Policy changes require rechecking; availability and expiry may change after pure composition, so commit revalidates time and consumes the reservation atomically. Full TMF921 ontology coverage and production attestation infrastructure are outside this paper.
+
+\section{Related Work}
+
+F* supports refinement and dependent types with SMT-assisted verification \cite{fstar_site,fstar_popl,z3_smt_solver,smt_barrett_tinelli}; propositions-as-types supplies the logical reading of evidence values \cite{propositions_as_types}. The use of a checked artifact at an authority boundary is related to proof-carrying code \cite{proof_carrying_code}. Our emphasis is business-level composition across computation, revision, and attestations.
+
+JSON Schema provides a standard vocabulary for structural and local validation \cite{json_schema_validation}. OPA/Rego separates policy decision from enforcement and supports modular policy bundles \cite{opa_docs,opa_policy_language,opa_bundles}. We use both as capable baselines and locate our claim in exact evidence binding and mandatory checked consumption, not predicate expressiveness.
+
+Prior LLM systems also interpose typed or validated artifacts. Ciri checks generated configurations \cite{ciri}; natural-language firewall configuration uses a typed intermediate form \cite{firewall_nl}; and Meaning-Typed Programming proposes semantic abstractions for model-integrated applications \cite{mtp}. Security work advocates complete mediation and defense in depth for LLM agents \cite{security_principles}, while Confucius combines agents with validation in network management \cite{confucius}. Our language model has the narrower role of proposing candidate events; computation and authority remain deterministic.
+
+\section{Conclusion}
+
+Cloud purchasing exposes why business validation is not only a collection of rules. A valid purchase depends on a computed allocation, a quote derived from that exact allocation, and independently sourced evidence that must continue to refer to the same evolving request. The showcased F* interface returns the computation with its feasibility and minimality proposition, indexes each later witness by its subject, and admits issuance only through a purchase-ready dependent value. Schemas, procedural validators, and OPA remain valuable and may reproduce the same current-state outcome; dependent types make the producer-certificate-consumer relationship native and compositional. TMF921 then demonstrates that the pattern transfers from purchasing to standards-based intent admission.
+
+\clearpage
+\appendix
+
+\section{Canonical Scenario and Invalidation Matrix}
+\label{app:scenario}
+
+\begin{table}[H]
+\centering
+\caption{Expected evidence behavior across the guided scenario.}
+\label{tab:invalidation}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.24\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{.28\textwidth}@{}}
+\hline
+Revision & Recomputed or newly required & Reused or not required \\
+\hline
+80 GPUs, confidential & Allocation, quote, budget, approval, security & Residency not required \\
+100 GPUs, confidential & Allocation, quote, budget, approval & Security reused; residency not required \\
+100 GPUs, regulated & Security and residency & Allocation, quote, budget, and approval reused \\
+Same need, new inventory & Allocation, quote, budget, approval & Security reused; residency profile-dependent \\
+\hline
+\end{tabularx}
+\end{table}
+
+The guided path is deterministic and available without an API key. Free-form parsing uses the same canonical event vocabulary, but its transcript is not part of the soundness argument. Claims of user-supplied approval, budget, or security status are retained as untrusted transcript events and never translated into authoritative witnesses.
+
+\section{Reproducibility Contract}
+\label{app:reproducibility}
+
+The frozen manifest contains: scenario and inventory identifiers and digests; F*, Z3, .NET, JSON Schema, and OPA versions; generated F* and Rego module hashes; lane outcomes and diagnostics; independent-oracle outcomes; commit-race outcomes; and raw latency samples with median and p95 summaries. Results in a final submission are generated from this manifest rather than transcribed manually. Full prompts, generated modules, policies, negative fixtures, and raw scenario output are repository artifacts so the main paper remains within the iFS page limit.
+
+\subsubsection{Data Availability.}
+The implementation, executable scenarios, generated proof and policy modules,
+negative fixtures, frozen manifests, and raw timing data are available in the
+anonymized artifact accompanying this submission. A public archival URL will be
+added after the double-blind review period.
+
+\clearpage
+\bibliographystyle{splncs04}
+\bibliography{ifs_2027_submission}
+
+\end{document}

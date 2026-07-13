@@ -1,0 +1,3364 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-07-10T19:49:12Z",
+  "generatedBy": "scripts/run-purchasing-evaluation.sh",
+  "repository": {
+    "commit": "45b6424e55187ba5955454641b07956183f266be",
+    "branch": "main",
+    "workingTreeStatus": [
+      " M Dockerfile",
+      " M README.md",
+      " M TMForumDemo.fst.config.json",
+      " M Tmf921.IntentManagement.Api.Tests/Tmf921.IntentManagement.Api.Tests.fsproj",
+      " M Tmf921.IntentManagement.Api/DemoScenarios.fs",
+      " M Tmf921.IntentManagement.Api/FStar/ProviderIntentAdmission.fst",
+      " M Tmf921.IntentManagement.Api/FStarDemo/BroadcastProviderDemo.LoadLatencyAccept.fst",
+      " M Tmf921.IntentManagement.Api/FStarDemo/BroadcastProviderDemo.ProfileGold.fst",
+      " M Tmf921.IntentManagement.Api/FStarDemo/BroadcastProviderDemo.Success.fst",
+      " M Tmf921.IntentManagement.Api/FStarDemo/CriticalServiceDemo.Success.fst",
+      " M Tmf921.IntentManagement.Api/IntentAdmission.fs",
+      " M Tmf921.IntentManagement.Api/Program.fs",
+      " M Tmf921.IntentManagement.Api/Routing.fs",
+      " M Tmf921.IntentManagement.Api/Tmf921.IntentManagement.Api.fsproj",
+      " M compose.yaml",
+      " M docs/abstract.md",
+      " M docs/icnp2026_draft_paper.md",
+      " M docs/icnp2026_submission/icnp2026_submission.bib",
+      " M docs/icnp2026_submission/icnp2026_submission.pdf",
+      " M docs/icnp2026_submission/icnp2026_submission.tex",
+      "?? .serena/",
+      "?? Tmf921.IntentManagement.Api.Tests/PurchasingTests.fs",
+      "?? Tmf921.IntentManagement.Api/Controllers/PurchasingController.fs",
+      "?? Tmf921.IntentManagement.Api/FStar/Purchasing/",
+      "?? Tmf921.IntentManagement.Api/FStarDemo/Purchasing/",
+      "?? Tmf921.IntentManagement.Api/FStarDemo/expected-failures/",
+      "?? Tmf921.IntentManagement.Api/PurchasingDomain.fs",
+      "?? Tmf921.IntentManagement.Api/PurchasingEvents.fs",
+      "?? Tmf921.IntentManagement.Api/PurchasingOpa.fs",
+      "?? Tmf921.IntentManagement.Api/PurchasingPolicies/",
+      "?? Tmf921.IntentManagement.Api/PurchasingProofChecker.fs",
+      "?? Tmf921.IntentManagement.Api/PurchasingSchemas/",
+      "?? Tmf921.IntentManagement.Api/PurchasingSessions.fs",
+      "?? Tmf921.IntentManagement.Api/wwwroot/index.html",
+      "?? Tmf921.IntentManagement.Api/wwwroot/purchase/",
+      "?? docs/icnp2026_submission/evaluation/",
+      "?? scripts/ensure-opa.ps1",
+      "?? scripts/ensure-opa.sh",
+      "?? scripts/run-purchasing-evaluation.sh",
+      "?? tmp/"
+    ],
+    "sourceFiles": [
+      {
+        "path": "Dockerfile",
+        "sha256": "51346b83e2250a37232d75f128eafd4ae76f9fbfc3cb3a1901b520f8e2656c64"
+      },
+      {
+        "path": "compose.yaml",
+        "sha256": "c82da3d158e11d96f42917ece272480264ca5bfc5a14cdd89ca8ddde3357f2fe"
+      },
+      {
+        "path": "README.md",
+        "sha256": "3c30472a714c06c5cdcf5af4d67696cbef92e38fcd49276c2cab5c239d7f3dcc"
+      },
+      {
+        "path": "TMForumDemo.fst.config.json",
+        "sha256": "ad0fa3f02d8ca05ee41700a27f0b5ed77e3733f351ad71895247deb473264bd2"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/Tmf921.IntentManagement.Api.fsproj",
+        "sha256": "660e0703c5a4443eb01e581158be991c8745ff8a8b32ba8dfde3ba0912c56781"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api.Tests/Tmf921.IntentManagement.Api.Tests.fsproj",
+        "sha256": "dae6b5db91cbbc68de3d743e8d19eb5be2ebbdb2ba36c794a4bdaf22ea78d03c"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/Program.fs",
+        "sha256": "ea655b5ba61970d1a92b35f874042decc83cebf3b5ca2494adb3a552ec93ce22"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst",
+        "sha256": "322c280ac079059078972c6dfc9c2963bb19500bc5f1b27ad4ba5c7e3b280fad"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/Purchasing/VerifiedCloudPurchasing.Success.fst",
+        "sha256": "3785812f72d874baac256e38bc6fe48a3fbf7c8ed884da9fd7269a4bb5f9d33d"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStar/ProviderIntentAdmission.fst",
+        "sha256": "20afe0cd37092f9ab5dcf027b6d9f1d82ea1788d29813be683e61ea0bcb2c085"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/PurchasingDomain.fs",
+        "sha256": "4ac6e3254f4ca3c5461c3f98a40018a632da4f552af9cdc42771828bba885ea9"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/PurchasingOpa.fs",
+        "sha256": "32d6d533985be1f50f2bcd97b49873cd21e62c098eb39b1ea7f0567bebbd6295"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/PurchasingProofChecker.fs",
+        "sha256": "9ad8f24943bda1257b246da3fb5f715d8e2f4be49d82f3b16987ec670dc3dd8c"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/PurchasingEvents.fs",
+        "sha256": "1fdc0fffb652cc46f9ffe525616507f94a6e31d7877be0328e33205dac48a613"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/PurchasingSessions.fs",
+        "sha256": "052e79833a8d2846d39dfba63c3aee6170f54e1e057ce15cd090add9d40ab54c"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/Controllers/PurchasingController.fs",
+        "sha256": "ca3cc86508f4d0ac03af0edccd750b2bcb5041fdd61467df33e93e08c3c45e87"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api.Tests/PurchasingTests.fs",
+        "sha256": "eff804e6fbf865dd52445e32066e433451b8e3624423907b3a932d871c64b28a"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing.rego",
+        "sha256": "e8c1327057f1e649fd89faa1af8e25f470f09ff546734df793c3ed10d0aa599c"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing_test.rego",
+        "sha256": "bf8e87000c5b447b9b597a33af519afb7c94a9989fee4152204eeca617843a6d"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/PurchasingSchemas/PurchaseSnapshot.schema.json",
+        "sha256": "adc249564945b8c82507d13d597fc785816a8a26d6e32434e565085673816efc"
+      },
+      {
+        "path": "scripts/ensure-opa.sh",
+        "sha256": "5fba46f351dac953007a47942bb7aa18fc00edf1d0bab56935d627409a05612c"
+      },
+      {
+        "path": "scripts/run-purchasing-evaluation.sh",
+        "sha256": "07f55d6308373f40e988d3425a92e88876e831a184988ec3aec81ef67830b476"
+      },
+      {
+        "path": "docs/icnp2026_submission/evaluation/README.md",
+        "sha256": "80c3775382f0d10688532843dc6aff91acbb38ec1fafcbc2bf05436440d4db7b"
+      },
+      {
+        "path": "docs/icnp2026_submission/icnp2026_submission.tex",
+        "sha256": "c378c4832b8ec8f9b17b685b9ec34bbb7285b1c778bde70453e5c2426565a06a"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/wwwroot/index.html",
+        "sha256": "0cc6109c5214d35b9f0cb26cc0f10e6d874279ff0fab27c0261dcdb39bcebdd7"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/wwwroot/purchase/index.html",
+        "sha256": "b79b2d1c9f4304d984a58f7740b6a4e9c135a293f3b68e9e333a53be5f6c15ba"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/wwwroot/purchase/app.js",
+        "sha256": "dd9e6c67e63501152d63ed838ea82bb13023829815884f0325a1e56c1a7b0fc9"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/wwwroot/purchase/styles.css",
+        "sha256": "e23e145e8c75bdb755b4678631c36beeb775c9af80a556726da8717c1631cf1f"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/ForgedQuoteTotal.fst",
+        "sha256": "dcb3fe5c41935407a8e11e97203474d6e7ce22b10fbc6f8c83de8a7ea8152ece"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/MissingResidency.fst",
+        "sha256": "1800012be478d4fe38d58e41404c9066b35447c5e2f8f9e4ab9687b28e2341c7"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/NonMinimalAllocation.fst",
+        "sha256": "0a068d38a3f382795943397ab71dbca90dc0a25cdbac0ed5ba307c8f9c180bfb"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/SkuIdentityReuse.fst",
+        "sha256": "66078337b20a771309b0f28f488aee0ec9c61d7ab7d7dad7dc6fec07719c4e25"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/SnapshotIdentityReuse.fst",
+        "sha256": "d1da9d7417e60350a2d188dcc59d134b82e459a1760bfc9596b56c2baf680dee"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/StaleInventory.fst",
+        "sha256": "fe0a72b6ad0534e4d3b4fce3cbf08a0320687bcca0c6ba7324246ac85b62118f"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/StaleQuoteEvidence.fst",
+        "sha256": "be3c7a32e3e1063040fcba2f8e4c861f65f39205a33e81186457294304fd435d"
+      },
+      {
+        "path": "Tmf921.IntentManagement.Api/FStarDemo/expected-failures/AdmissionTokenWrongIntent.fst",
+        "sha256": "b3f1bce6ad78e52b99dbe6db523f93e0e812d86aa252b14c2956ed60bf192ebf"
+      }
+    ]
+  },
+  "toolchain": {
+    "dotnet": {
+      "versionOutput": "10.0.300"
+    },
+    "jsonSchema": {
+      "specification": "Draft 2020-12",
+      "evaluator": "JsonSchema.Net",
+      "packageVersion": "9.2.0"
+    },
+    "fstar": {
+      "expectedVersion": "2025.12.15",
+      "executable": ".tools/fstar-2025.12.15/bin/fstar.exe",
+      "source": "located",
+      "versionOutput": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+      "executableSha256": "670f428a12f96866f3fe71fbc43fe192b331d89dfddaa4e26066a9995d9853e8",
+      "bootstrapUrl": null,
+      "bootstrapArchiveSha256": null
+    },
+    "z3": {
+      "expectedVersion": "4.13.3",
+      "executable": ".tools/fstar-2025.12.15/lib/fstar/z3-4.13.3/bin/z3",
+      "versionOutput": "Z3 version 4.13.3 - 64 bit",
+      "executableSha256": "97bc1c8c1510a04c29c4f296c8386fdd0e66136c03c09287dfcd397031115ec5"
+    },
+    "opa": {
+      "expectedVersion": "1.17.0",
+      "executable": ".tools/opa/opa",
+      "source": "located",
+      "versionOutput": "Version: 1.17.0\nBuild Commit: 64a3625d33bc6ad8e7c40df03b76ce2fb3ab4d21\nBuild Timestamp: 2026-05-28T14:48:35Z\nBuild Hostname: \nGo Version: go1.26.3\nPlatform: darwin/arm64\nRego Version: v1\nWebAssembly: unavailable",
+      "executableSha256": "7d7debaf10bba97d32b7e67b7f8ce128c92e911b82e3c6cec24b95c34f8a5003"
+    }
+  },
+  "commands": [
+    {
+      "id": "tool-dotnet-version",
+      "category": "tool",
+      "expectation": "success",
+      "command": "dotnet --version",
+      "exitCode": 0,
+      "durationMs": 81,
+      "passed": true,
+      "outputSha256": "f57769402c5259afcb4827defd14477a9a204c0c51885d5e8c2e0f0ea3ac9074",
+      "output": "10.0.300\n"
+    },
+    {
+      "id": "tool-fstar-version",
+      "category": "tool",
+      "expectation": "success",
+      "command": ".tools/fstar-2025.12.15/bin/fstar.exe --version",
+      "exitCode": 0,
+      "durationMs": 25,
+      "passed": true,
+      "outputSha256": "da01ba0799e47790d8d3a59a8baff952af3fbe82ce333c393cdb33bbb73b4cd6",
+      "output": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5\n"
+    },
+    {
+      "id": "tool-z3-version",
+      "category": "tool",
+      "expectation": "success",
+      "command": ".tools/fstar-2025.12.15/lib/fstar/z3-4.13.3/bin/z3 --version",
+      "exitCode": 0,
+      "durationMs": 8,
+      "passed": true,
+      "outputSha256": "83a4e37a6e73b423f422a89463ac246254924114f077f4edc22680e0acbafa67",
+      "output": "Z3 version 4.13.3 - 64 bit\n"
+    },
+    {
+      "id": "tool-opa-version",
+      "category": "tool",
+      "expectation": "success",
+      "command": ".tools/opa/opa version",
+      "exitCode": 0,
+      "durationMs": 21,
+      "passed": true,
+      "outputSha256": "befcd4c24729e4dcf951faf6a5db5666066209bfeb213a9c2d7d8dd34249994b",
+      "output": "Version: 1.17.0\nBuild Commit: 64a3625d33bc6ad8e7c40df03b76ce2fb3ab4d21\nBuild Timestamp: 2026-05-28T14:48:35Z\nBuild Hostname: \nGo Version: go1.26.3\nPlatform: darwin/arm64\nRego Version: v1\nWebAssembly: unavailable\n"
+    },
+    {
+      "id": "dotnet-purchasing-tests",
+      "category": "dotnet-test",
+      "expectation": "success",
+      "command": "dotnet test Tmf921.IntentManagement.Api.Tests/Tmf921.IntentManagement.Api.Tests.fsproj --configuration Release --filter FullyQualifiedName~Purchasing",
+      "exitCode": 0,
+      "durationMs": 9505,
+      "passed": true,
+      "outputSha256": "7d275fd58605d5f6f3ac0c1ff7f1a55547472679eb7d47aef3e64356700a6b1b",
+      "output": "  Determining projects to restore...\n  All projects are up-to-date for restore.\n  Tmf921.IntentManagement.Api -> /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/bin/Release/net10.0/Tmf921.IntentManagement.Api.dll\n  Tmf921.IntentManagement.Api.Tests -> /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api.Tests/bin/Release/net10.0/Tmf921.IntentManagement.Api.Tests.dll\nTest run for /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api.Tests/bin/Release/net10.0/Tmf921.IntentManagement.Api.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    21, Skipped:     0, Total:    21, Duration: 8 s - Tmf921.IntentManagement.Api.Tests.dll (net10.0)\n"
+    },
+    {
+      "id": "dotnet-full-tests",
+      "category": "dotnet-test",
+      "expectation": "success",
+      "command": "dotnet test Tmf921.IntentManagement.Api.Tests/Tmf921.IntentManagement.Api.Tests.fsproj --configuration Release",
+      "exitCode": 0,
+      "durationMs": 51302,
+      "passed": true,
+      "outputSha256": "ce34b8f5370c3fad517aa7659e9099060ac39350234a086df17adf3186251177",
+      "output": "  Determining projects to restore...\n  All projects are up-to-date for restore.\n  Tmf921.IntentManagement.Api -> /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/bin/Release/net10.0/Tmf921.IntentManagement.Api.dll\n  Tmf921.IntentManagement.Api.Tests -> /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api.Tests/bin/Release/net10.0/Tmf921.IntentManagement.Api.Tests.dll\nTest run for /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api.Tests/bin/Release/net10.0/Tmf921.IntentManagement.Api.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nPassed!  - Failed:     0, Passed:    48, Skipped:     0, Total:    48, Duration: 49 s - Tmf921.IntentManagement.Api.Tests.dll (net10.0)\n"
+    },
+    {
+      "id": "opa-policy-tests",
+      "category": "opa",
+      "expectation": "success",
+      "command": ".tools/opa/opa test Tmf921.IntentManagement.Api/PurchasingPolicies --verbose --parallel 1 --timeout 30s",
+      "exitCode": 0,
+      "durationMs": 7258,
+      "passed": true,
+      "outputSha256": "bc0da54aa8557c36a5a75299cf2cf593741de93142283630a96a6dd3450a0fc6",
+      "output": "/Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing_test.rego:44:\ndata.purchasing_test.test_more_expensive_plan_is_rejected: PASS (359.469834ms)\n/Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing_test.rego:67:\ndata.purchasing_test.test_forged_monthly_cost_is_rejected: PASS (1.371362875s)\n/Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing_test.rego:75:\ndata.purchasing_test.test_forged_discount_rate_is_rejected: PASS (1.466659125s)\n/Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing_test.rego:83:\ndata.purchasing_test.test_stale_budget_is_rejected: PASS (1.330702291s)\n/Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing_test.rego:92:\ndata.purchasing_test.test_regulated_requires_residency: PASS (1.248505875s)\n/Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing_test.rego:39:\ndata.purchasing_test.test_q1_is_allowed: PASS (1.339101709s)\n/Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/PurchasingPolicies/purchasing_test.rego:58:\ndata.purchasing_test.test_disallowed_zone_is_rejected: PASS (3.28875ms)\n--------------------------------------------------------------------------------\nPASS: 7/7\n"
+    },
+    {
+      "id": "fstar-purchasing-core",
+      "category": "fstar",
+      "expectation": "success",
+      "command": "fstar.exe --smt <pinned-z3> --include Tmf921.IntentManagement.Api/FStar/Purchasing Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst",
+      "exitCode": 0,
+      "durationMs": 3845,
+      "passed": true,
+      "outputSha256": "4086c9198c79fea04b05db415bb97797568e4119ad1150b81c1679c9ab2cb084",
+      "output": "Verified module: VerifiedCloudPurchasing\nAll verification conditions discharged successfully\n"
+    },
+    {
+      "id": "fstar-purchasing-success",
+      "category": "fstar",
+      "expectation": "success",
+      "command": "fstar.exe --smt <pinned-z3> --include <purchasing-model> --include <purchasing-demo> VerifiedCloudPurchasing.Success.fst",
+      "exitCode": 0,
+      "durationMs": 4077,
+      "passed": true,
+      "outputSha256": "7df4bb43f62f20ba7b1fdbb0a09db00832e280098ae6e3606f2679985379bb1f",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\n\nVerified module: VerifiedCloudPurchasing.Success\nAll verification conditions discharged successfully\n"
+    },
+    {
+      "id": "fstar-expected-failure-forgedquotetotal",
+      "category": "fstar",
+      "expectation": "verification-failure",
+      "command": "fstar.exe <purchasing includes> Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/ForgedQuoteTotal.fst (must fail verification)",
+      "exitCode": 1,
+      "durationMs": 4604,
+      "passed": true,
+      "outputSha256": "e6ee8c6e26bd0c4250464397e6be9ab9e0648b441be45802a853a0b041e304ac",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\n\nUnexpected error: Failure(\"Parse error: </labels> not found\")\nPlease file a bug report, ideally with a minimized version of the source program that triggered the error.\n"
+    },
+    {
+      "id": "fstar-expected-failure-missingresidency",
+      "category": "fstar",
+      "expectation": "verification-failure",
+      "command": "fstar.exe <purchasing includes> Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/MissingResidency.fst (must fail verification)",
+      "exitCode": 1,
+      "durationMs": 5425,
+      "passed": true,
+      "outputSha256": "e6ee8c6e26bd0c4250464397e6be9ab9e0648b441be45802a853a0b041e304ac",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\n\nUnexpected error: Failure(\"Parse error: </labels> not found\")\nPlease file a bug report, ideally with a minimized version of the source program that triggered the error.\n"
+    },
+    {
+      "id": "fstar-expected-failure-nonminimalallocation",
+      "category": "fstar",
+      "expectation": "verification-failure",
+      "command": "fstar.exe <purchasing includes> Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/NonMinimalAllocation.fst (must fail verification)",
+      "exitCode": 1,
+      "durationMs": 6646,
+      "passed": true,
+      "outputSha256": "4ae6da63188e6b5d4dd1026613b7ac01d495c76403dbea52786c2624ac730769",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\n\n* Error 19 at NonMinimalAllocation.fst(17,2-17,23):\n  - Subtyping check failed\n  - Expected type\n      VerifiedCloudPurchasing.optimal_allocation VerifiedCloudPurchasing.Success.need_80\n        VerifiedCloudPurchasing.Success.inventory_v1\n    got type\n      VerifiedCloudPurchasing.allocation VerifiedCloudPurchasing.Success.need_80\n        VerifiedCloudPurchasing.Success.inventory_v1\n  - See also /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(256,6-257,33)\n\nVerified module: NonMinimalAllocation\n1 error was reported (see above)\n"
+    },
+    {
+      "id": "fstar-expected-failure-skuidentityreuse",
+      "category": "fstar",
+      "expectation": "verification-failure",
+      "command": "fstar.exe <purchasing includes> Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/SkuIdentityReuse.fst (must fail verification)",
+      "exitCode": 1,
+      "durationMs": 6947,
+      "passed": true,
+      "outputSha256": "60b2c10a67a9a2c8b92985e03db20fa62529c4876caa7beeffb08c5276a1cc4a",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\n\n* Error 19 at SkuIdentityReuse.fst(12,2-12,24):\n  - Subtyping check failed\n  - Expected type\n      VerifiedCloudPurchasing.allocation a100_need\n        VerifiedCloudPurchasing.Success.inventory_v1\n    got type\n      VerifiedCloudPurchasing.allocation VerifiedCloudPurchasing.Success.need_80\n        VerifiedCloudPurchasing.Success.inventory_v1\n  - See also /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(89,20-89,36)\n\nVerified module: SkuIdentityReuse\n1 error was reported (see above)\n"
+    },
+    {
+      "id": "fstar-expected-failure-snapshotidentityreuse",
+      "category": "fstar",
+      "expectation": "verification-failure",
+      "command": "fstar.exe <purchasing includes> Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/SnapshotIdentityReuse.fst (must fail verification)",
+      "exitCode": 1,
+      "durationMs": 6121,
+      "passed": true,
+      "outputSha256": "3b59590367a84a76bc8e70f9a16bf109d2bcf302e82840ecca122390562a5fc2",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\n\n* Error 19 at SnapshotIdentityReuse.fst(12,2-12,24):\n  - Subtyping check failed\n  - Expected type\n      VerifiedCloudPurchasing.allocation VerifiedCloudPurchasing.Success.need_80\n        reissued_inventory\n    got type\n      VerifiedCloudPurchasing.allocation VerifiedCloudPurchasing.Success.need_80\n        VerifiedCloudPurchasing.Success.inventory_v1\n  - Try with --query_stats to get more details\n  - See also /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(89,20-89,36)\n\nVerified module: SnapshotIdentityReuse\n1 error was reported (see above)\n"
+    },
+    {
+      "id": "fstar-expected-failure-staleinventory",
+      "category": "fstar",
+      "expectation": "verification-failure",
+      "command": "fstar.exe <purchasing includes> Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/StaleInventory.fst (must fail verification)",
+      "exitCode": 1,
+      "durationMs": 6906,
+      "passed": true,
+      "outputSha256": "36f987ba06fa09f83a94197cd3074be0de6cbb1eeef3875444f8cb85fe011830",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\n\n* Error 19 at StaleInventory.fst(22,2-22,15):\n  - Subtyping check failed\n  - Expected type\n      VerifiedCloudPurchasing.allocation VerifiedCloudPurchasing.Success.need_80\n        inventory_v2\n    got type\n      VerifiedCloudPurchasing.optimal_allocation VerifiedCloudPurchasing.Success.need_80\n        VerifiedCloudPurchasing.Success.inventory_v1\n  - Try with --query_stats to get more details\n  - See also /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(89,20-89,36)\n\nVerified module: StaleInventory\n1 error was reported (see above)\n"
+    },
+    {
+      "id": "fstar-expected-failure-stalequoteevidence",
+      "category": "fstar",
+      "expectation": "verification-failure",
+      "command": "fstar.exe <purchasing includes> Tmf921.IntentManagement.Api/FStarDemo/Purchasing/expected-failures/StaleQuoteEvidence.fst (must fail verification)",
+      "exitCode": 1,
+      "durationMs": 2322,
+      "passed": true,
+      "outputSha256": "56d931719c1dd4e9992fad3623babff48deede54cc07d19f0bcaa3a5ff592d37",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/Purchasing/../../FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\n\n* Error 189 at StaleQuoteEvidence.fst(9,2-9,11):\n  - Expected expression of type\n        VerifiedCloudPurchasing.budget_reservation VerifiedCloudPurchasing.Success.context_100\n            .cost_center\n          VerifiedCloudPurchasing.Success.quote_100\n    got expression VerifiedCloudPurchasing.Success.budget_80\n    of type\n        VerifiedCloudPurchasing.budget_reservation VerifiedCloudPurchasing.Success.context_80\n            .cost_center\n          VerifiedCloudPurchasing.Success.quote_80\n\n1 error was reported (see above)\n"
+    },
+    {
+      "id": "fstar-transfer-expected-failure-admissiontokenwrongintent",
+      "category": "fstar",
+      "expectation": "verification-failure",
+      "command": "fstar.exe <TMF921 includes> Tmf921.IntentManagement.Api/FStarDemo/expected-failures/AdmissionTokenWrongIntent.fst (must fail verification)",
+      "exitCode": 1,
+      "durationMs": 786,
+      "passed": true,
+      "outputSha256": "595c7c8f3e9909d6fd00bd40f84aa09159df43add61712ba0b8f961e612b510b",
+      "output": "* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/../FStar/TR292Release3.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/TR292Release3.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/TR292Release3.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/TR292Release3.fst\n    (suppressing this warning for further modules)\n\n* Error 19 at AdmissionTokenWrongIntent.fst(13,2-13,26):\n  - Subtyping check failed\n  - Expected type\n      ProviderIntentAdmission.admission_token BroadcastProviderDemo.Success.selected_profile\n        amended_intent\n    got type\n      ProviderIntentAdmission.admission_token BroadcastProviderDemo.Success.selected_profile\n        BroadcastProviderDemo.Success.success_intent\n  - The SMT solver could not prove the query. Use --query_stats for more\n    details.\n  - See also /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStarDemo/../FStar/ProviderIntentAdmission.fst(34,4-34,26)\n\nVerified module: AdmissionTokenWrongIntent\n1 error was reported (see above)\n"
+    },
+    {
+      "id": "api-server",
+      "category": "api",
+      "expectation": "healthy-until-terminated",
+      "command": "dotnet run --no-build --project Tmf921.IntentManagement.Api/Tmf921.IntentManagement.Api.fsproj --urls http://127.0.0.1:5087",
+      "exitCode": 0,
+      "durationMs": 9527,
+      "passed": true,
+      "outputSha256": "01abe771df293e3a3bade86abc92c4760c0d77da216278266253ad7779bb139b",
+      "output": "info: Microsoft.Hosting.Lifetime[14]\n      Now listening on: http://127.0.0.1:5087\ninfo: Microsoft.Hosting.Lifetime[0]\n      Application started. Press Ctrl+C to shut down.\ninfo: Microsoft.Hosting.Lifetime[0]\n      Hosting environment: Production\ninfo: Microsoft.Hosting.Lifetime[0]\n      Content root path: /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api\ninfo: Microsoft.Hosting.Lifetime[0]\n      Application is shutting down...\n"
+    }
+  ],
+  "apiTranscript": {
+    "baseUrl": "http://127.0.0.1:5087",
+    "steps": [
+      {
+        "id": "health",
+        "category": "api",
+        "method": "GET",
+        "url": "http://127.0.0.1:5087/health",
+        "request": null,
+        "expectedStatus": 200,
+        "httpStatus": 200,
+        "transportExitCode": 0,
+        "assertion": ".status == \"ok\"",
+        "assertionPassed": true,
+        "durationMs": 20,
+        "responseSha256": "829e43ca42ae0183b09de72dcb9fbcd404d501eb70920d2fda99a4ef6e182c2f",
+        "response": {
+          "api": "TMF921",
+          "mode": "shell",
+          "status": "ok",
+          "version": "v5"
+        },
+        "stderr": "",
+        "passed": true
+      },
+      {
+        "id": "create",
+        "category": "api",
+        "method": "POST",
+        "url": "http://127.0.0.1:5087/api/purchasing/v1/sessions",
+        "request": {
+          "mode": "guided"
+        },
+        "expectedStatus": 201,
+        "httpStatus": 201,
+        "transportExitCode": 0,
+        "assertion": ".revision == 0 and .stage == \"awaiting-request\"",
+        "assertionPassed": true,
+        "durationMs": 80,
+        "responseSha256": "07e67747e6867a29894d01749b106860d73258d34c066a46b1420a0116d7b956",
+        "response": {
+          "id": "c51d9f00da154e2aa565fd7809be85d2",
+          "sessionId": "c51d9f00da154e2aa565fd7809be85d2",
+          "revision": 0,
+          "mode": "guided",
+          "stage": "awaiting-request",
+          "createdAt": "2026-07-10T19:49:03.741891+00:00",
+          "updatedAt": "2026-07-10T19:49:03.741891+00:00",
+          "messages": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            }
+          ],
+          "transcript": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            }
+          ],
+          "revisions": [],
+          "evidence": [],
+          "evidenceGraph": [],
+          "suggestions": [
+            "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload."
+          ],
+          "nextActions": [
+            {
+              "id": "start-80",
+              "label": "Request 80 H100 GPUs",
+              "message": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "kind": "request"
+            }
+          ],
+          "nextMissingObligation": "Provide the initial commercial need.",
+          "ready": false,
+          "audit": {
+            "generatedFStar": "",
+            "checkerOutput": "Awaiting a commercial need; no checked construction has been attempted.",
+            "checkerVersion": "F* checker not invoked",
+            "trustedComputingBase": [
+              "mock catalog, budget, security, approval, and residency adapters",
+              "clock and attestation-expiry source",
+              "F* checker bridge and opaque host capability",
+              "atomic in-memory reservation consumer"
+            ],
+            "hashes": []
+          }
+        },
+        "stderr": "",
+        "passed": true
+      },
+      {
+        "id": "q1",
+        "category": "api",
+        "method": "POST",
+        "url": "http://127.0.0.1:5087/api/purchasing/v1/sessions/c51d9f00da154e2aa565fd7809be85d2/messages",
+        "request": {
+          "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload."
+        },
+        "expectedStatus": 200,
+        "httpStatus": 200,
+        "transportExitCode": 0,
+        "assertion": ".revision == 1\n       and .allocation.zoneA == 16 and .allocation.zoneB == 34 and .allocation.zoneC == 30\n       and .quote.computeTermCostCents == 86064000\n       and .quote.storageTermCostCents == 960000\n       and .quote.discountCents == 8606400\n       and .quote.totalCents == 78417600\n       and .ready == true\n       and .comparisons.jsonSchema.accepted == true\n       and .comparisons.procedural.accepted == true\n       and .comparisons.opa.accepted == true\n       and .comparisons.dependentTypes.accepted == true",
+        "assertionPassed": true,
+        "durationMs": 1777,
+        "responseSha256": "830f7ba09becbd1628127c09482f7040df353ab6fd5ee6f35fb3c0347b3279d3",
+        "response": {
+          "id": "c51d9f00da154e2aa565fd7809be85d2",
+          "sessionId": "c51d9f00da154e2aa565fd7809be85d2",
+          "revision": 1,
+          "mode": "guided",
+          "stage": "proof-ready",
+          "createdAt": "2026-07-10T19:49:03.741891+00:00",
+          "updatedAt": "2026-07-10T19:49:03.876204+00:00",
+          "messages": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            },
+            {
+              "id": "message-92e4d9a82d034a22b0d2e3cded59807b",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-3ee6a16e8b8d4d359034ed13122908e4",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 1 is proof-ready: 16/34/30 GPUs, $784,176.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            }
+          ],
+          "transcript": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            },
+            {
+              "id": "message-92e4d9a82d034a22b0d2e3cded59807b",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-3ee6a16e8b8d4d359034ed13122908e4",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 1 is proof-ready: 16/34/30 GPUs, $784,176.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            }
+          ],
+          "currentRequest": {
+            "assetSku": "H100",
+            "quantity": 80,
+            "months": 12,
+            "region": "us-east-1",
+            "workload": "confidential",
+            "profile": "standard",
+            "costCenter": "AI-42",
+            "digest": "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60"
+          },
+          "request": {
+            "assetSku": "H100",
+            "quantity": 80,
+            "months": 12,
+            "region": "us-east-1",
+            "workload": "confidential",
+            "profile": "standard",
+            "costCenter": "AI-42",
+            "digest": "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60"
+          },
+          "inventory": {
+            "id": "inventory-us-east-1-v1",
+            "version": 1,
+            "region": "us-east-1",
+            "digest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "zones": [
+              {
+                "name": "us-east-1a",
+                "capacity": 40,
+                "pricePerGpuMonth": 920,
+                "pricePerGpuMonthCents": 92000,
+                "pricePerGpuMonthDisplay": "$920.00",
+                "permitted": true
+              },
+              {
+                "name": "us-east-1b",
+                "capacity": 50,
+                "pricePerGpuMonth": 900,
+                "pricePerGpuMonthCents": 90000,
+                "pricePerGpuMonthDisplay": "$900.00",
+                "permitted": true
+              },
+              {
+                "name": "us-east-1c",
+                "capacity": 30,
+                "pricePerGpuMonth": 880,
+                "pricePerGpuMonthCents": 88000,
+                "pricePerGpuMonthDisplay": "$880.00",
+                "permitted": true
+              }
+            ]
+          },
+          "allocation": {
+            "id": "allocation-e07821144b9dfd3f",
+            "zoneA": 16,
+            "zoneB": 34,
+            "zoneC": 30,
+            "lines": [
+              {
+                "zone": "us-east-1a",
+                "count": 16,
+                "capacity": 40,
+                "pricePerGpuMonthCents": 92000,
+                "monthlyCostCents": 1472000,
+                "monthlyCostDisplay": "$14,720.00"
+              },
+              {
+                "zone": "us-east-1b",
+                "count": 34,
+                "capacity": 50,
+                "pricePerGpuMonthCents": 90000,
+                "monthlyCostCents": 3060000,
+                "monthlyCostDisplay": "$30,600.00"
+              },
+              {
+                "zone": "us-east-1c",
+                "count": 30,
+                "capacity": 30,
+                "pricePerGpuMonthCents": 88000,
+                "monthlyCostCents": 2640000,
+                "monthlyCostDisplay": "$26,400.00"
+              }
+            ],
+            "monthlyComputeCost": 7172000,
+            "monthlyComputeCostCents": 7172000,
+            "monthlyComputeCostDisplay": "$71,720.00",
+            "feasible": true,
+            "optimal": true,
+            "feasibleAlternativeCount": 318,
+            "needDigest": "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+            "inventoryDigest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "digest": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+          },
+          "quote": {
+            "id": "quote-9aed3ee28705c439",
+            "vendor": "Nimbus Compute",
+            "computeTermCost": 86064000,
+            "computeTermCostCents": 86064000,
+            "computeTermCostDisplay": "$860,640.00",
+            "storageTermCost": 960000,
+            "storageTermCostCents": 960000,
+            "storageTermCostDisplay": "$9,600.00",
+            "discount": 8606400,
+            "discountCents": 8606400,
+            "discountDisplay": "$86,064.00",
+            "total": 78417600,
+            "totalCents": 78417600,
+            "totalDisplay": "$784,176.00",
+            "discountBasisPoints": 1000,
+            "rounding": "floor-to-cent",
+            "allocationDigest": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+            "digest": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+          },
+          "revisions": [
+            {
+              "revision": 1,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 80,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "confidential",
+                "profile": "standard",
+                "costCenter": "AI-42",
+                "digest": "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-e07821144b9dfd3f",
+              "quoteId": "quote-9aed3ee28705c439",
+              "evidenceIds": [
+                "allocation-e07821144b9dfd3f",
+                "quote-9aed3ee28705c439",
+                "budget-4447a12528e52678",
+                "security-0e0d232f61de0eb0",
+                "approval-5c7185b5d892dbaa"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "13f0bf2d3e2f15835a1a4361e42adfd7b681f71788126c6a729e91002d1a6cb9",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:03.876204+00:00",
+              "change": "Initial commercial need"
+            }
+          ],
+          "evidence": [
+            {
+              "id": "allocation-e07821144b9dfd3f",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "active",
+              "subjectKey": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+              "source": "Verified exhaustive allocator",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "approval-5c7185b5d892dbaa",
+              "kind": "approval",
+              "label": "director+finance approval",
+              "status": "active",
+              "subjectKey": "5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4",
+              "source": "Mock Approval Service",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00",
+              "authority": "director+finance"
+            },
+            {
+              "id": "budget-4447a12528e52678",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "active",
+              "subjectKey": "4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce",
+              "source": "Mock Budget Service",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T21:49:03.876204+00:00",
+              "amountCents": 80000000
+            },
+            {
+              "id": "quote-9aed3ee28705c439",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "active",
+              "subjectKey": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48",
+              "source": "Verified pricing computation",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              ],
+              "amountCents": 78417600
+            },
+            {
+              "id": "security-0e0d232f61de0eb0",
+              "kind": "security",
+              "label": "confidential workload clearance",
+              "status": "active",
+              "subjectKey": "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794",
+              "source": "Mock Security Service",
+              "reused": false,
+              "dependsOn": [
+                "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00"
+            }
+          ],
+          "evidenceGraph": [
+            {
+              "id": "allocation-e07821144b9dfd3f",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "active",
+              "subjectKey": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+              "source": "Verified exhaustive allocator",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "approval-5c7185b5d892dbaa",
+              "kind": "approval",
+              "label": "director+finance approval",
+              "status": "active",
+              "subjectKey": "5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4",
+              "source": "Mock Approval Service",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00",
+              "authority": "director+finance"
+            },
+            {
+              "id": "budget-4447a12528e52678",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "active",
+              "subjectKey": "4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce",
+              "source": "Mock Budget Service",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T21:49:03.876204+00:00",
+              "amountCents": 80000000
+            },
+            {
+              "id": "quote-9aed3ee28705c439",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "active",
+              "subjectKey": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48",
+              "source": "Verified pricing computation",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              ],
+              "amountCents": 78417600
+            },
+            {
+              "id": "security-0e0d232f61de0eb0",
+              "kind": "security",
+              "label": "confidential workload clearance",
+              "status": "active",
+              "subjectKey": "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794",
+              "source": "Mock Security Service",
+              "reused": false,
+              "dependsOn": [
+                "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00"
+            }
+          ],
+          "comparisons": {
+            "jsonSchema": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "Draft 2020-12 accepted the canonical structure and local field bounds; it did not establish optimality or evidence binding.",
+              "issues": [],
+              "implementation": "PurchasingSchemas/PurchaseSnapshot.schema.json (JsonSchema.Net)"
+            },
+            "procedural": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "F# recomputes allocation, TCO, and evidence predicates before returning a decision.",
+              "issues": [],
+              "implementation": "procedural F# post-hoc validator"
+            },
+            "opa": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "Rego independently confirms optimal allocation, exact pricing, and current evidence policy.",
+              "issues": [],
+              "implementation": "OPA/Rego v1.17.0 exhaustive policy bundle"
+            },
+            "dependentTypes": {
+              "accepted": true,
+              "status": "proof-checked",
+              "summary": "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer.",
+              "issues": [],
+              "implementation": "online F* checker + VerifiedCloudPurchasing optimal_allocation"
+            },
+            "fStar": {
+              "accepted": true,
+              "status": "proof-checked",
+              "summary": "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer.",
+              "issues": [],
+              "implementation": "online F* checker + VerifiedCloudPurchasing optimal_allocation"
+            }
+          },
+          "suggestions": [
+            "Change the quantity to 100 GPUs.",
+            "Confirm purchase."
+          ],
+          "nextActions": [
+            {
+              "id": "amend-100",
+              "label": "Amend to 100 GPUs",
+              "message": "Change the quantity to 100 GPUs.",
+              "kind": "amendment"
+            },
+            {
+              "id": "confirm",
+              "label": "Confirm current order",
+              "message": "Confirm purchase.",
+              "kind": "commit"
+            }
+          ],
+          "ready": true,
+          "audit": {
+            "generatedFStar": "module PurchaseRevision_094D3DF1C38E6725\n\nopen VerifiedCloudPurchasing\n\n(* Closed, generated proof artifact. Every value below comes from one\n   immutable purchasing revision; no procedural validation result is used. *)\nlet evaluated_at_epoch : nat = 1783712943\n\nlet need : commercial_need =\n  { asset_sku = \"H100\";\n    requested_region = USEast1;\n    quantity = 80;\n    term_months = 12 }\n\nlet inventory : inventory_snapshot =\n  { snapshot_id = \"inventory-us-east-1-v1\";\n    inventory_region = USEast1;\n    zone_a_permitted = true;\n    zone_b_permitted = true;\n    zone_c_permitted = true;\n    capacity_a = 40;\n    capacity_b = 50;\n    capacity_c = 30;\n    price_a_cents_per_month = 92000;\n    price_b_cents_per_month = 90000;\n    price_c_cents_per_month = 88000 }\n\n(* This annotation checks all feasibility constraints for the submitted plan. *)\nlet submitted_allocation : allocation need inventory =\n  { bound_asset_sku = \"H100\";\n    bound_term_months = 12;\n    bound_inventory_snapshot_id = \"inventory-us-east-1-v1\";\n    zone_a_count = 16;\n    zone_b_count = 34;\n    zone_c_count = 30 }\n\n(* The finite verified allocator upgrades the plan to the final optimal type. *)\nlet selected_allocation : optimal_allocation need inventory =\n  allocate_feasible need inventory submitted_allocation\n\n(* This prevents a different minimum-cost plan from being substituted. *)\nlet selected_allocation_is_exact : squash (\n  selected_allocation.zone_a_count = 16 /\\\n  selected_allocation.zone_b_count = 34 /\\\n  selected_allocation.zone_c_count = 30 /\\\n  monthly_compute_cost inventory selected_allocation = 7172000) = ()\n\n(* Literal quote fields must satisfy checked_quote's allocation-derived refinements. *)\nlet checked_purchase_quote : checked_quote need inventory selected_allocation =\n  { quote_id = \"quote-9aed3ee28705c439\";\n    vendor = \"Nimbus Compute\";\n    valid_until_epoch = 1783720143;\n    compute_term_cents = 86064000;\n    storage_term_cents = 960000;\n    discount_basis_points = 1000;\n    discount_cents = 8606400;\n    total_term_cents = 78417600 }\n\nlet budget_attestation\n  : budget_reservation \"AI-42\" checked_purchase_quote =\n  { reservation_id = \"budget-4447a12528e52678\";\n    reservation_source = \"Mock Budget Service\";\n    reserved_cents = 80000000;\n    budget_valid_until_epoch = 1783720143;\n    reservation_unconsumed = true }\n\nlet security_attestation\n  : security_clearance checked_purchase_quote.vendor need.requested_region \n      Confidential =\n  { security_attestation_id = \"security-0e0d232f61de0eb0\";\n    security_source = \"Mock Security Service\";\n    encryption_approved = true;\n    risk_tier = 2;\n    security_valid_until_epoch = 1783727343 }\n\nlet approval_attestation\n  : approval \"AI-42\" checked_purchase_quote =\n  { approval_attestation_id = \"approval-5c7185b5d892dbaa\";\n    approval_source = \"Mock Approval Service\";\n    authority = DirectorAndFinance;\n    approval_valid_until_epoch = 1783727343 }\n\n\nlet profile : purchase_profile = StandardPurchase\n\nlet context : purchase_context =\n  { commercial = need;\n    cost_center = \"AI-42\";\n    workload = Confidential }\n\n(* Exact host correlation keys are retained in the checked module for audit. *)\nlet submitted_need_digest : string = \"1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60\"\nlet submitted_inventory_digest : string = \"f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8\"\nlet submitted_quote_allocation_digest : string = \"947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f\"\nlet submitted_budget_subject_key : string = \"4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce\"\nlet submitted_security_subject_key : string = \"0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794\"\nlet submitted_approval_subject_key : string = \"5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4\"\n\n(* These closed propositions bind host attestation subjects/sources/kinds and time. *)\nlet authoritative_host_bindings : squash \n  (True) = ()\n\nlet attestations_are_current : squash (\n  checked_purchase_quote.valid_until_epoch > evaluated_at_epoch /\\\n  budget_attestation.budget_valid_until_epoch > evaluated_at_epoch /\\\n  security_attestation.security_valid_until_epoch > evaluated_at_epoch /\\\n  approval_attestation.approval_valid_until_epoch > evaluated_at_epoch /\\\n  True) = ()\n\nlet evidence\n  : purchase_evidence profile context inventory selected_allocation checked_purchase_quote =\n  { budget = budget_attestation;\n    security = security_attestation;\n    business_approval = approval_attestation;\n    residency = None;\n    profile_binding = ();\n    residency_obligation = () }\n\nlet checked_ready\n  : purchase_order_ready profile context inventory selected_allocation checked_purchase_quote =\n  compose_ready profile context inventory selected_allocation checked_purchase_quote evidence\n",
+            "checkerOutput": "stdout:\nVerified module: PurchaseRevision_094D3DF1C38E6725\nAll verification conditions discharged successfully\nstderr:\n* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\nexit-code: 0",
+            "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+            "trustedComputingBase": [
+              "mock catalog, budget, security, approval, and residency adapters",
+              "clock and attestation-expiry source",
+              "F* checker bridge and opaque host capability",
+              "atomic in-memory reservation consumer"
+            ],
+            "hashes": [
+              {
+                "name": "fstar-model",
+                "value": "322c280ac079059078972c6dfc9c2963bb19500bc5f1b27ad4ba5c7e3b280fad"
+              },
+              {
+                "name": "generated-fstar",
+                "value": "13f0bf2d3e2f15835a1a4361e42adfd7b681f71788126c6a729e91002d1a6cb9"
+              },
+              {
+                "name": "opa-policy",
+                "value": "e8c1327057f1e649fd89faa1af8e25f470f09ff546734df793c3ed10d0aa599c"
+              },
+              {
+                "name": "json-schema",
+                "value": "adc249564945b8c82507d13d597fc785816a8a26d6e32434e565085673816efc"
+              },
+              {
+                "name": "request",
+                "value": "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60"
+              },
+              {
+                "name": "inventory",
+                "value": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              },
+              {
+                "name": "allocation",
+                "value": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              },
+              {
+                "name": "quote",
+                "value": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              }
+            ]
+          }
+        },
+        "stderr": "",
+        "passed": true
+      },
+      {
+        "id": "q2",
+        "category": "api",
+        "method": "POST",
+        "url": "http://127.0.0.1:5087/api/purchasing/v1/sessions/c51d9f00da154e2aa565fd7809be85d2/messages",
+        "request": {
+          "text": "Change the quantity to 100 GPUs."
+        },
+        "expectedStatus": 200,
+        "httpStatus": 200,
+        "transportExitCode": 0,
+        "assertion": ".revision == 2\n       and .allocation.zoneA == 20 and .allocation.zoneB == 50 and .allocation.zoneC == 30\n       and .quote.computeTermCostCents == 107760000\n       and .quote.storageTermCostCents == 1200000\n       and .quote.discountCents == 10776000\n       and .quote.totalCents == 98184000\n       and ([.evidence[] | select(.kind == \"security\" and .status == \"reused\")] | length) > 0\n       and ([.evidence[] | select(.kind == \"allocation\" and .status == \"invalidated\")] | length) > 0\n       and ([.evidence[] | select(.kind == \"budget\" and .status == \"invalidated\")] | length) > 0\n       and ([.evidence[] | select(.kind == \"approval\" and .status == \"invalidated\")] | length) > 0\n       and .ready == true",
+        "assertionPassed": true,
+        "durationMs": 3124,
+        "responseSha256": "b39253fab3bb46b1a99f5ecbb7ef4cc0ba36d59e3f762920fcae74b43725a81f",
+        "response": {
+          "id": "c51d9f00da154e2aa565fd7809be85d2",
+          "sessionId": "c51d9f00da154e2aa565fd7809be85d2",
+          "revision": 2,
+          "mode": "guided",
+          "stage": "proof-ready",
+          "createdAt": "2026-07-10T19:49:03.741891+00:00",
+          "updatedAt": "2026-07-10T19:49:05.671614+00:00",
+          "messages": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            },
+            {
+              "id": "message-92e4d9a82d034a22b0d2e3cded59807b",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-3ee6a16e8b8d4d359034ed13122908e4",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 1 is proof-ready: 16/34/30 GPUs, $784,176.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-47722efb91734776b6a79ed4be7447d4",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Change the quantity to 100 GPUs.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-58f845c950d1408fa1325b120ab8b254",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 2 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            }
+          ],
+          "transcript": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            },
+            {
+              "id": "message-92e4d9a82d034a22b0d2e3cded59807b",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-3ee6a16e8b8d4d359034ed13122908e4",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 1 is proof-ready: 16/34/30 GPUs, $784,176.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-47722efb91734776b6a79ed4be7447d4",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Change the quantity to 100 GPUs.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-58f845c950d1408fa1325b120ab8b254",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 2 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            }
+          ],
+          "currentRequest": {
+            "assetSku": "H100",
+            "quantity": 100,
+            "months": 12,
+            "region": "us-east-1",
+            "workload": "confidential",
+            "profile": "standard",
+            "costCenter": "AI-42",
+            "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+          },
+          "request": {
+            "assetSku": "H100",
+            "quantity": 100,
+            "months": 12,
+            "region": "us-east-1",
+            "workload": "confidential",
+            "profile": "standard",
+            "costCenter": "AI-42",
+            "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+          },
+          "inventory": {
+            "id": "inventory-us-east-1-v1",
+            "version": 1,
+            "region": "us-east-1",
+            "digest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "zones": [
+              {
+                "name": "us-east-1a",
+                "capacity": 40,
+                "pricePerGpuMonth": 920,
+                "pricePerGpuMonthCents": 92000,
+                "pricePerGpuMonthDisplay": "$920.00",
+                "permitted": true
+              },
+              {
+                "name": "us-east-1b",
+                "capacity": 50,
+                "pricePerGpuMonth": 900,
+                "pricePerGpuMonthCents": 90000,
+                "pricePerGpuMonthDisplay": "$900.00",
+                "permitted": true
+              },
+              {
+                "name": "us-east-1c",
+                "capacity": 30,
+                "pricePerGpuMonth": 880,
+                "pricePerGpuMonthCents": 88000,
+                "pricePerGpuMonthDisplay": "$880.00",
+                "permitted": true
+              }
+            ]
+          },
+          "allocation": {
+            "id": "allocation-8e237b9d9818e0e5",
+            "zoneA": 20,
+            "zoneB": 50,
+            "zoneC": 30,
+            "lines": [
+              {
+                "zone": "us-east-1a",
+                "count": 20,
+                "capacity": 40,
+                "pricePerGpuMonthCents": 92000,
+                "monthlyCostCents": 1840000,
+                "monthlyCostDisplay": "$18,400.00"
+              },
+              {
+                "zone": "us-east-1b",
+                "count": 50,
+                "capacity": 50,
+                "pricePerGpuMonthCents": 90000,
+                "monthlyCostCents": 4500000,
+                "monthlyCostDisplay": "$45,000.00"
+              },
+              {
+                "zone": "us-east-1c",
+                "count": 30,
+                "capacity": 30,
+                "pricePerGpuMonthCents": 88000,
+                "monthlyCostCents": 2640000,
+                "monthlyCostDisplay": "$26,400.00"
+              }
+            ],
+            "monthlyComputeCost": 8980000,
+            "monthlyComputeCostCents": 8980000,
+            "monthlyComputeCostDisplay": "$89,800.00",
+            "feasible": true,
+            "optimal": true,
+            "feasibleAlternativeCount": 176,
+            "needDigest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+            "inventoryDigest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "digest": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+          },
+          "quote": {
+            "id": "quote-c5f3593b7ac2159d",
+            "vendor": "Nimbus Compute",
+            "computeTermCost": 107760000,
+            "computeTermCostCents": 107760000,
+            "computeTermCostDisplay": "$1,077,600.00",
+            "storageTermCost": 1200000,
+            "storageTermCostCents": 1200000,
+            "storageTermCostDisplay": "$12,000.00",
+            "discount": 10776000,
+            "discountCents": 10776000,
+            "discountDisplay": "$107,760.00",
+            "total": 98184000,
+            "totalCents": 98184000,
+            "totalDisplay": "$981,840.00",
+            "discountBasisPoints": 1000,
+            "rounding": "floor-to-cent",
+            "allocationDigest": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+            "digest": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+          },
+          "revisions": [
+            {
+              "revision": 1,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 80,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "confidential",
+                "profile": "standard",
+                "costCenter": "AI-42",
+                "digest": "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-e07821144b9dfd3f",
+              "quoteId": "quote-9aed3ee28705c439",
+              "evidenceIds": [
+                "allocation-e07821144b9dfd3f",
+                "quote-9aed3ee28705c439",
+                "budget-4447a12528e52678",
+                "security-0e0d232f61de0eb0",
+                "approval-5c7185b5d892dbaa"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "13f0bf2d3e2f15835a1a4361e42adfd7b681f71788126c6a729e91002d1a6cb9",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:03.876204+00:00",
+              "change": "Initial commercial need"
+            },
+            {
+              "revision": 2,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 100,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "confidential",
+                "profile": "standard",
+                "costCenter": "AI-42",
+                "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-8e237b9d9818e0e5",
+              "quoteId": "quote-c5f3593b7ac2159d",
+              "evidenceIds": [
+                "allocation-8e237b9d9818e0e5",
+                "quote-c5f3593b7ac2159d",
+                "budget-d2e1ced2f62fa787",
+                "security-0e0d232f61de0eb0",
+                "approval-b32f7748b842432e"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "c611dafbccb802f979db30fd6b62211d22a75231260e113fe548fe65de0a1661",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:05.671614+00:00",
+              "change": "Quantity amended to 100"
+            }
+          ],
+          "evidence": [
+            {
+              "id": "allocation-8e237b9d9818e0e5",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "active",
+              "subjectKey": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+              "source": "Verified exhaustive allocator",
+              "reused": false,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "allocation-e07821144b9dfd3f",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "invalidated",
+              "subjectKey": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+              "source": "Verified exhaustive allocator",
+              "reason": "The commercial need or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "approval-5c7185b5d892dbaa",
+              "kind": "approval",
+              "label": "director+finance approval",
+              "status": "invalidated",
+              "subjectKey": "5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4",
+              "source": "Mock Approval Service",
+              "reason": "The quote or required approval tier changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00",
+              "authority": "director+finance"
+            },
+            {
+              "id": "approval-b32f7748b842432e",
+              "kind": "approval",
+              "label": "vp+finance approval",
+              "status": "active",
+              "subjectKey": "b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb",
+              "source": "Mock Approval Service",
+              "reused": false,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T23:49:05.671614+00:00",
+              "authority": "vp+finance"
+            },
+            {
+              "id": "budget-4447a12528e52678",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "invalidated",
+              "subjectKey": "4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce",
+              "source": "Mock Budget Service",
+              "reason": "The cost center or exact quote changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T21:49:03.876204+00:00",
+              "amountCents": 80000000
+            },
+            {
+              "id": "budget-d2e1ced2f62fa787",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "active",
+              "subjectKey": "d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f",
+              "source": "Mock Budget Service",
+              "reused": false,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T21:49:05.671614+00:00",
+              "amountCents": 100000000
+            },
+            {
+              "id": "quote-9aed3ee28705c439",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "invalidated",
+              "subjectKey": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48",
+              "source": "Verified pricing computation",
+              "reason": "The allocation, commercial need, or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              ],
+              "amountCents": 78417600
+            },
+            {
+              "id": "quote-c5f3593b7ac2159d",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "active",
+              "subjectKey": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078",
+              "source": "Verified pricing computation",
+              "reused": false,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              ],
+              "amountCents": 98184000
+            },
+            {
+              "id": "security-0e0d232f61de0eb0",
+              "kind": "security",
+              "label": "confidential workload clearance",
+              "status": "reused",
+              "subjectKey": "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794",
+              "source": "Mock Security Service",
+              "reused": true,
+              "dependsOn": [
+                "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00"
+            }
+          ],
+          "evidenceGraph": [
+            {
+              "id": "allocation-8e237b9d9818e0e5",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "active",
+              "subjectKey": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+              "source": "Verified exhaustive allocator",
+              "reused": false,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "allocation-e07821144b9dfd3f",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "invalidated",
+              "subjectKey": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+              "source": "Verified exhaustive allocator",
+              "reason": "The commercial need or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "approval-5c7185b5d892dbaa",
+              "kind": "approval",
+              "label": "director+finance approval",
+              "status": "invalidated",
+              "subjectKey": "5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4",
+              "source": "Mock Approval Service",
+              "reason": "The quote or required approval tier changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00",
+              "authority": "director+finance"
+            },
+            {
+              "id": "approval-b32f7748b842432e",
+              "kind": "approval",
+              "label": "vp+finance approval",
+              "status": "active",
+              "subjectKey": "b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb",
+              "source": "Mock Approval Service",
+              "reused": false,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T23:49:05.671614+00:00",
+              "authority": "vp+finance"
+            },
+            {
+              "id": "budget-4447a12528e52678",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "invalidated",
+              "subjectKey": "4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce",
+              "source": "Mock Budget Service",
+              "reason": "The cost center or exact quote changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T21:49:03.876204+00:00",
+              "amountCents": 80000000
+            },
+            {
+              "id": "budget-d2e1ced2f62fa787",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "active",
+              "subjectKey": "d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f",
+              "source": "Mock Budget Service",
+              "reused": false,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T21:49:05.671614+00:00",
+              "amountCents": 100000000
+            },
+            {
+              "id": "quote-9aed3ee28705c439",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "invalidated",
+              "subjectKey": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48",
+              "source": "Verified pricing computation",
+              "reason": "The allocation, commercial need, or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              ],
+              "amountCents": 78417600
+            },
+            {
+              "id": "quote-c5f3593b7ac2159d",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "active",
+              "subjectKey": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078",
+              "source": "Verified pricing computation",
+              "reused": false,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              ],
+              "amountCents": 98184000
+            },
+            {
+              "id": "security-0e0d232f61de0eb0",
+              "kind": "security",
+              "label": "confidential workload clearance",
+              "status": "reused",
+              "subjectKey": "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794",
+              "source": "Mock Security Service",
+              "reused": true,
+              "dependsOn": [
+                "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00"
+            }
+          ],
+          "comparisons": {
+            "jsonSchema": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "Draft 2020-12 accepted the canonical structure and local field bounds; it did not establish optimality or evidence binding.",
+              "issues": [],
+              "implementation": "PurchasingSchemas/PurchaseSnapshot.schema.json (JsonSchema.Net)"
+            },
+            "procedural": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "F# recomputes allocation, TCO, and evidence predicates before returning a decision.",
+              "issues": [],
+              "implementation": "procedural F# post-hoc validator"
+            },
+            "opa": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "Rego independently confirms optimal allocation, exact pricing, and current evidence policy.",
+              "issues": [],
+              "implementation": "OPA/Rego v1.17.0 exhaustive policy bundle"
+            },
+            "dependentTypes": {
+              "accepted": true,
+              "status": "proof-checked",
+              "summary": "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer.",
+              "issues": [],
+              "implementation": "online F* checker + VerifiedCloudPurchasing optimal_allocation"
+            },
+            "fStar": {
+              "accepted": true,
+              "status": "proof-checked",
+              "summary": "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer.",
+              "issues": [],
+              "implementation": "online F* checker + VerifiedCloudPurchasing optimal_allocation"
+            }
+          },
+          "suggestions": [
+            "This is regulated US healthcare data.",
+            "Use the new inventory capacity snapshot.",
+            "Confirm purchase."
+          ],
+          "nextActions": [
+            {
+              "id": "regulate",
+              "label": "Make workload regulated",
+              "message": "This is regulated US healthcare data.",
+              "kind": "amendment"
+            },
+            {
+              "id": "inventory-change",
+              "label": "Apply inventory change",
+              "message": "Use the new inventory capacity snapshot.",
+              "kind": "amendment"
+            },
+            {
+              "id": "confirm",
+              "label": "Confirm current order",
+              "message": "Confirm purchase.",
+              "kind": "commit"
+            }
+          ],
+          "ready": true,
+          "audit": {
+            "generatedFStar": "module PurchaseRevision_2EE99F5A728A2587\n\nopen VerifiedCloudPurchasing\n\n(* Closed, generated proof artifact. Every value below comes from one\n   immutable purchasing revision; no procedural validation result is used. *)\nlet evaluated_at_epoch : nat = 1783712945\n\nlet need : commercial_need =\n  { asset_sku = \"H100\";\n    requested_region = USEast1;\n    quantity = 100;\n    term_months = 12 }\n\nlet inventory : inventory_snapshot =\n  { snapshot_id = \"inventory-us-east-1-v1\";\n    inventory_region = USEast1;\n    zone_a_permitted = true;\n    zone_b_permitted = true;\n    zone_c_permitted = true;\n    capacity_a = 40;\n    capacity_b = 50;\n    capacity_c = 30;\n    price_a_cents_per_month = 92000;\n    price_b_cents_per_month = 90000;\n    price_c_cents_per_month = 88000 }\n\n(* This annotation checks all feasibility constraints for the submitted plan. *)\nlet submitted_allocation : allocation need inventory =\n  { bound_asset_sku = \"H100\";\n    bound_term_months = 12;\n    bound_inventory_snapshot_id = \"inventory-us-east-1-v1\";\n    zone_a_count = 20;\n    zone_b_count = 50;\n    zone_c_count = 30 }\n\n(* The finite verified allocator upgrades the plan to the final optimal type. *)\nlet selected_allocation : optimal_allocation need inventory =\n  allocate_feasible need inventory submitted_allocation\n\n(* This prevents a different minimum-cost plan from being substituted. *)\nlet selected_allocation_is_exact : squash (\n  selected_allocation.zone_a_count = 20 /\\\n  selected_allocation.zone_b_count = 50 /\\\n  selected_allocation.zone_c_count = 30 /\\\n  monthly_compute_cost inventory selected_allocation = 8980000) = ()\n\n(* Literal quote fields must satisfy checked_quote's allocation-derived refinements. *)\nlet checked_purchase_quote : checked_quote need inventory selected_allocation =\n  { quote_id = \"quote-c5f3593b7ac2159d\";\n    vendor = \"Nimbus Compute\";\n    valid_until_epoch = 1783720145;\n    compute_term_cents = 107760000;\n    storage_term_cents = 1200000;\n    discount_basis_points = 1000;\n    discount_cents = 10776000;\n    total_term_cents = 98184000 }\n\nlet budget_attestation\n  : budget_reservation \"AI-42\" checked_purchase_quote =\n  { reservation_id = \"budget-d2e1ced2f62fa787\";\n    reservation_source = \"Mock Budget Service\";\n    reserved_cents = 100000000;\n    budget_valid_until_epoch = 1783720145;\n    reservation_unconsumed = true }\n\nlet security_attestation\n  : security_clearance checked_purchase_quote.vendor need.requested_region \n      Confidential =\n  { security_attestation_id = \"security-0e0d232f61de0eb0\";\n    security_source = \"Mock Security Service\";\n    encryption_approved = true;\n    risk_tier = 2;\n    security_valid_until_epoch = 1783727343 }\n\nlet approval_attestation\n  : approval \"AI-42\" checked_purchase_quote =\n  { approval_attestation_id = \"approval-b32f7748b842432e\";\n    approval_source = \"Mock Approval Service\";\n    authority = VicePresidentAndFinance;\n    approval_valid_until_epoch = 1783727345 }\n\n\nlet profile : purchase_profile = StandardPurchase\n\nlet context : purchase_context =\n  { commercial = need;\n    cost_center = \"AI-42\";\n    workload = Confidential }\n\n(* Exact host correlation keys are retained in the checked module for audit. *)\nlet submitted_need_digest : string = \"4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa\"\nlet submitted_inventory_digest : string = \"f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8\"\nlet submitted_quote_allocation_digest : string = \"bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77\"\nlet submitted_budget_subject_key : string = \"d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f\"\nlet submitted_security_subject_key : string = \"0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794\"\nlet submitted_approval_subject_key : string = \"b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb\"\n\n(* These closed propositions bind host attestation subjects/sources/kinds and time. *)\nlet authoritative_host_bindings : squash \n  (True) = ()\n\nlet attestations_are_current : squash (\n  checked_purchase_quote.valid_until_epoch > evaluated_at_epoch /\\\n  budget_attestation.budget_valid_until_epoch > evaluated_at_epoch /\\\n  security_attestation.security_valid_until_epoch > evaluated_at_epoch /\\\n  approval_attestation.approval_valid_until_epoch > evaluated_at_epoch /\\\n  True) = ()\n\nlet evidence\n  : purchase_evidence profile context inventory selected_allocation checked_purchase_quote =\n  { budget = budget_attestation;\n    security = security_attestation;\n    business_approval = approval_attestation;\n    residency = None;\n    profile_binding = ();\n    residency_obligation = () }\n\nlet checked_ready\n  : purchase_order_ready profile context inventory selected_allocation checked_purchase_quote =\n  compose_ready profile context inventory selected_allocation checked_purchase_quote evidence\n",
+            "checkerOutput": "stdout:\nVerified module: PurchaseRevision_2EE99F5A728A2587\nAll verification conditions discharged successfully\nstderr:\n* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\nexit-code: 0",
+            "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+            "trustedComputingBase": [
+              "mock catalog, budget, security, approval, and residency adapters",
+              "clock and attestation-expiry source",
+              "F* checker bridge and opaque host capability",
+              "atomic in-memory reservation consumer"
+            ],
+            "hashes": [
+              {
+                "name": "fstar-model",
+                "value": "322c280ac079059078972c6dfc9c2963bb19500bc5f1b27ad4ba5c7e3b280fad"
+              },
+              {
+                "name": "generated-fstar",
+                "value": "c611dafbccb802f979db30fd6b62211d22a75231260e113fe548fe65de0a1661"
+              },
+              {
+                "name": "opa-policy",
+                "value": "e8c1327057f1e649fd89faa1af8e25f470f09ff546734df793c3ed10d0aa599c"
+              },
+              {
+                "name": "json-schema",
+                "value": "adc249564945b8c82507d13d597fc785816a8a26d6e32434e565085673816efc"
+              },
+              {
+                "name": "request",
+                "value": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              {
+                "name": "inventory",
+                "value": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              },
+              {
+                "name": "allocation",
+                "value": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              },
+              {
+                "name": "quote",
+                "value": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              }
+            ]
+          }
+        },
+        "stderr": "",
+        "passed": true
+      },
+      {
+        "id": "regulated",
+        "category": "api",
+        "method": "POST",
+        "url": "http://127.0.0.1:5087/api/purchasing/v1/sessions/c51d9f00da154e2aa565fd7809be85d2/messages",
+        "request": {
+          "text": "This is regulated US healthcare data."
+        },
+        "expectedStatus": 200,
+        "httpStatus": 200,
+        "transportExitCode": 0,
+        "assertion": ".revision == 3\n       and .allocation.id == \"allocation-8e237b9d9818e0e5\"\n       and .quote.id == \"quote-c5f3593b7ac2159d\"\n       and .currentRequest.workload == \"regulated-us-healthcare\"\n       and .currentRequest.profile == \"regulated\"\n       and ([.evidence[] | select(.kind == \"allocation\" and .status == \"reused\")] | length) > 0\n       and ([.evidence[] | select(.kind == \"budget\" and .status == \"reused\")] | length) > 0\n       and ([.evidence[] | select(.kind == \"approval\" and .status == \"reused\")] | length) > 0\n       and ([.evidence[] | select(.kind == \"security\" and .status == \"invalidated\")] | length) > 0\n       and ([.evidence[] | select(.kind == \"residency\" and .status == \"active\")] | length) > 0\n       and .ready == true",
+        "assertionPassed": true,
+        "durationMs": 3025,
+        "responseSha256": "81f4b859b22790b8b7b5c39494ef05959decfc574573aea8a6ad8c46809be145",
+        "response": {
+          "id": "c51d9f00da154e2aa565fd7809be85d2",
+          "sessionId": "c51d9f00da154e2aa565fd7809be85d2",
+          "revision": 3,
+          "mode": "guided",
+          "stage": "proof-ready",
+          "createdAt": "2026-07-10T19:49:03.741891+00:00",
+          "updatedAt": "2026-07-10T19:49:08.825608+00:00",
+          "messages": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            },
+            {
+              "id": "message-92e4d9a82d034a22b0d2e3cded59807b",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-3ee6a16e8b8d4d359034ed13122908e4",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 1 is proof-ready: 16/34/30 GPUs, $784,176.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-47722efb91734776b6a79ed4be7447d4",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Change the quantity to 100 GPUs.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-58f845c950d1408fa1325b120ab8b254",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 2 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-fda68ee5a8e64a289a5e7eefc8515aaf",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "This is regulated US healthcare data.",
+              "createdAt": "2026-07-10T19:49:08.825608+00:00"
+            },
+            {
+              "id": "message-1e17e7041ac74a09b74542e6766c4612",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 3 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (regulated-us-healthcare). Security was refreshed and residency evidence was added. Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:08.825608+00:00"
+            }
+          ],
+          "transcript": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            },
+            {
+              "id": "message-92e4d9a82d034a22b0d2e3cded59807b",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-3ee6a16e8b8d4d359034ed13122908e4",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 1 is proof-ready: 16/34/30 GPUs, $784,176.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-47722efb91734776b6a79ed4be7447d4",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Change the quantity to 100 GPUs.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-58f845c950d1408fa1325b120ab8b254",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 2 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-fda68ee5a8e64a289a5e7eefc8515aaf",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "This is regulated US healthcare data.",
+              "createdAt": "2026-07-10T19:49:08.825608+00:00"
+            },
+            {
+              "id": "message-1e17e7041ac74a09b74542e6766c4612",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 3 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (regulated-us-healthcare). Security was refreshed and residency evidence was added. Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:08.825608+00:00"
+            }
+          ],
+          "currentRequest": {
+            "assetSku": "H100",
+            "quantity": 100,
+            "months": 12,
+            "region": "us-east-1",
+            "workload": "regulated-us-healthcare",
+            "profile": "regulated",
+            "costCenter": "AI-42",
+            "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+          },
+          "request": {
+            "assetSku": "H100",
+            "quantity": 100,
+            "months": 12,
+            "region": "us-east-1",
+            "workload": "regulated-us-healthcare",
+            "profile": "regulated",
+            "costCenter": "AI-42",
+            "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+          },
+          "inventory": {
+            "id": "inventory-us-east-1-v1",
+            "version": 1,
+            "region": "us-east-1",
+            "digest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "zones": [
+              {
+                "name": "us-east-1a",
+                "capacity": 40,
+                "pricePerGpuMonth": 920,
+                "pricePerGpuMonthCents": 92000,
+                "pricePerGpuMonthDisplay": "$920.00",
+                "permitted": true
+              },
+              {
+                "name": "us-east-1b",
+                "capacity": 50,
+                "pricePerGpuMonth": 900,
+                "pricePerGpuMonthCents": 90000,
+                "pricePerGpuMonthDisplay": "$900.00",
+                "permitted": true
+              },
+              {
+                "name": "us-east-1c",
+                "capacity": 30,
+                "pricePerGpuMonth": 880,
+                "pricePerGpuMonthCents": 88000,
+                "pricePerGpuMonthDisplay": "$880.00",
+                "permitted": true
+              }
+            ]
+          },
+          "allocation": {
+            "id": "allocation-8e237b9d9818e0e5",
+            "zoneA": 20,
+            "zoneB": 50,
+            "zoneC": 30,
+            "lines": [
+              {
+                "zone": "us-east-1a",
+                "count": 20,
+                "capacity": 40,
+                "pricePerGpuMonthCents": 92000,
+                "monthlyCostCents": 1840000,
+                "monthlyCostDisplay": "$18,400.00"
+              },
+              {
+                "zone": "us-east-1b",
+                "count": 50,
+                "capacity": 50,
+                "pricePerGpuMonthCents": 90000,
+                "monthlyCostCents": 4500000,
+                "monthlyCostDisplay": "$45,000.00"
+              },
+              {
+                "zone": "us-east-1c",
+                "count": 30,
+                "capacity": 30,
+                "pricePerGpuMonthCents": 88000,
+                "monthlyCostCents": 2640000,
+                "monthlyCostDisplay": "$26,400.00"
+              }
+            ],
+            "monthlyComputeCost": 8980000,
+            "monthlyComputeCostCents": 8980000,
+            "monthlyComputeCostDisplay": "$89,800.00",
+            "feasible": true,
+            "optimal": true,
+            "feasibleAlternativeCount": 176,
+            "needDigest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+            "inventoryDigest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "digest": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+          },
+          "quote": {
+            "id": "quote-c5f3593b7ac2159d",
+            "vendor": "Nimbus Compute",
+            "computeTermCost": 107760000,
+            "computeTermCostCents": 107760000,
+            "computeTermCostDisplay": "$1,077,600.00",
+            "storageTermCost": 1200000,
+            "storageTermCostCents": 1200000,
+            "storageTermCostDisplay": "$12,000.00",
+            "discount": 10776000,
+            "discountCents": 10776000,
+            "discountDisplay": "$107,760.00",
+            "total": 98184000,
+            "totalCents": 98184000,
+            "totalDisplay": "$981,840.00",
+            "discountBasisPoints": 1000,
+            "rounding": "floor-to-cent",
+            "allocationDigest": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+            "digest": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+          },
+          "revisions": [
+            {
+              "revision": 1,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 80,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "confidential",
+                "profile": "standard",
+                "costCenter": "AI-42",
+                "digest": "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-e07821144b9dfd3f",
+              "quoteId": "quote-9aed3ee28705c439",
+              "evidenceIds": [
+                "allocation-e07821144b9dfd3f",
+                "quote-9aed3ee28705c439",
+                "budget-4447a12528e52678",
+                "security-0e0d232f61de0eb0",
+                "approval-5c7185b5d892dbaa"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "13f0bf2d3e2f15835a1a4361e42adfd7b681f71788126c6a729e91002d1a6cb9",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:03.876204+00:00",
+              "change": "Initial commercial need"
+            },
+            {
+              "revision": 2,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 100,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "confidential",
+                "profile": "standard",
+                "costCenter": "AI-42",
+                "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-8e237b9d9818e0e5",
+              "quoteId": "quote-c5f3593b7ac2159d",
+              "evidenceIds": [
+                "allocation-8e237b9d9818e0e5",
+                "quote-c5f3593b7ac2159d",
+                "budget-d2e1ced2f62fa787",
+                "security-0e0d232f61de0eb0",
+                "approval-b32f7748b842432e"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "c611dafbccb802f979db30fd6b62211d22a75231260e113fe548fe65de0a1661",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:05.671614+00:00",
+              "change": "Quantity amended to 100"
+            },
+            {
+              "revision": 3,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 100,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "regulated-us-healthcare",
+                "profile": "regulated",
+                "costCenter": "AI-42",
+                "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-8e237b9d9818e0e5",
+              "quoteId": "quote-c5f3593b7ac2159d",
+              "evidenceIds": [
+                "allocation-8e237b9d9818e0e5",
+                "quote-c5f3593b7ac2159d",
+                "budget-d2e1ced2f62fa787",
+                "security-6b8b01fbbe5da78d",
+                "approval-b32f7748b842432e",
+                "residency-4ac45dd411f35e71"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "45d4f9222b6f950a05740b396d802d3fdbd8fc6e876e9dbf4c5dcd92134c6592",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:08.825608+00:00",
+              "change": "Workload changed to regulated US healthcare"
+            }
+          ],
+          "evidence": [
+            {
+              "id": "allocation-8e237b9d9818e0e5",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "reused",
+              "subjectKey": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+              "source": "Verified exhaustive allocator",
+              "reused": true,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "allocation-e07821144b9dfd3f",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "invalidated",
+              "subjectKey": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+              "source": "Verified exhaustive allocator",
+              "reason": "The commercial need or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "approval-5c7185b5d892dbaa",
+              "kind": "approval",
+              "label": "director+finance approval",
+              "status": "invalidated",
+              "subjectKey": "5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4",
+              "source": "Mock Approval Service",
+              "reason": "The quote or required approval tier changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00",
+              "authority": "director+finance"
+            },
+            {
+              "id": "approval-b32f7748b842432e",
+              "kind": "approval",
+              "label": "vp+finance approval",
+              "status": "reused",
+              "subjectKey": "b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb",
+              "source": "Mock Approval Service",
+              "reused": true,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T23:49:05.671614+00:00",
+              "authority": "vp+finance"
+            },
+            {
+              "id": "budget-4447a12528e52678",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "invalidated",
+              "subjectKey": "4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce",
+              "source": "Mock Budget Service",
+              "reason": "The cost center or exact quote changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T21:49:03.876204+00:00",
+              "amountCents": 80000000
+            },
+            {
+              "id": "budget-d2e1ced2f62fa787",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "reused",
+              "subjectKey": "d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f",
+              "source": "Mock Budget Service",
+              "reused": true,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T21:49:05.671614+00:00",
+              "amountCents": 100000000
+            },
+            {
+              "id": "quote-9aed3ee28705c439",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "invalidated",
+              "subjectKey": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48",
+              "source": "Verified pricing computation",
+              "reason": "The allocation, commercial need, or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              ],
+              "amountCents": 78417600
+            },
+            {
+              "id": "quote-c5f3593b7ac2159d",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "reused",
+              "subjectKey": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078",
+              "source": "Verified pricing computation",
+              "reused": true,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              ],
+              "amountCents": 98184000
+            },
+            {
+              "id": "residency-4ac45dd411f35e71",
+              "kind": "residency",
+              "label": "US healthcare data residency",
+              "status": "active",
+              "subjectKey": "4ac45dd411f35e71c627a213e7eb1c25c2b21e3d28906dcc02080b0cda78ecc7",
+              "source": "Mock Residency Service",
+              "reused": false,
+              "dependsOn": [
+                "allocation-8e237b9d9818e0e5"
+              ],
+              "expiresAt": "2026-07-10T23:49:08.825608+00:00"
+            },
+            {
+              "id": "security-0e0d232f61de0eb0",
+              "kind": "security",
+              "label": "confidential workload clearance",
+              "status": "invalidated",
+              "subjectKey": "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794",
+              "source": "Mock Security Service",
+              "reason": "The vendor, region, or workload changed.",
+              "reused": false,
+              "dependsOn": [
+                "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00"
+            },
+            {
+              "id": "security-6b8b01fbbe5da78d",
+              "kind": "security",
+              "label": "regulated-us-healthcare workload clearance",
+              "status": "active",
+              "subjectKey": "6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304",
+              "source": "Mock Security Service",
+              "reused": false,
+              "dependsOn": [
+                "6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304"
+              ],
+              "expiresAt": "2026-07-10T23:49:08.825608+00:00"
+            }
+          ],
+          "evidenceGraph": [
+            {
+              "id": "allocation-8e237b9d9818e0e5",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "reused",
+              "subjectKey": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+              "source": "Verified exhaustive allocator",
+              "reused": true,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "allocation-e07821144b9dfd3f",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "invalidated",
+              "subjectKey": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+              "source": "Verified exhaustive allocator",
+              "reason": "The commercial need or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "approval-5c7185b5d892dbaa",
+              "kind": "approval",
+              "label": "director+finance approval",
+              "status": "invalidated",
+              "subjectKey": "5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4",
+              "source": "Mock Approval Service",
+              "reason": "The quote or required approval tier changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00",
+              "authority": "director+finance"
+            },
+            {
+              "id": "approval-b32f7748b842432e",
+              "kind": "approval",
+              "label": "vp+finance approval",
+              "status": "reused",
+              "subjectKey": "b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb",
+              "source": "Mock Approval Service",
+              "reused": true,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T23:49:05.671614+00:00",
+              "authority": "vp+finance"
+            },
+            {
+              "id": "budget-4447a12528e52678",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "invalidated",
+              "subjectKey": "4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce",
+              "source": "Mock Budget Service",
+              "reason": "The cost center or exact quote changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T21:49:03.876204+00:00",
+              "amountCents": 80000000
+            },
+            {
+              "id": "budget-d2e1ced2f62fa787",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "reused",
+              "subjectKey": "d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f",
+              "source": "Mock Budget Service",
+              "reused": true,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T21:49:05.671614+00:00",
+              "amountCents": 100000000
+            },
+            {
+              "id": "quote-9aed3ee28705c439",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "invalidated",
+              "subjectKey": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48",
+              "source": "Verified pricing computation",
+              "reason": "The allocation, commercial need, or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              ],
+              "amountCents": 78417600
+            },
+            {
+              "id": "quote-c5f3593b7ac2159d",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "reused",
+              "subjectKey": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078",
+              "source": "Verified pricing computation",
+              "reused": true,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              ],
+              "amountCents": 98184000
+            },
+            {
+              "id": "residency-4ac45dd411f35e71",
+              "kind": "residency",
+              "label": "US healthcare data residency",
+              "status": "active",
+              "subjectKey": "4ac45dd411f35e71c627a213e7eb1c25c2b21e3d28906dcc02080b0cda78ecc7",
+              "source": "Mock Residency Service",
+              "reused": false,
+              "dependsOn": [
+                "allocation-8e237b9d9818e0e5"
+              ],
+              "expiresAt": "2026-07-10T23:49:08.825608+00:00"
+            },
+            {
+              "id": "security-0e0d232f61de0eb0",
+              "kind": "security",
+              "label": "confidential workload clearance",
+              "status": "invalidated",
+              "subjectKey": "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794",
+              "source": "Mock Security Service",
+              "reason": "The vendor, region, or workload changed.",
+              "reused": false,
+              "dependsOn": [
+                "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00"
+            },
+            {
+              "id": "security-6b8b01fbbe5da78d",
+              "kind": "security",
+              "label": "regulated-us-healthcare workload clearance",
+              "status": "active",
+              "subjectKey": "6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304",
+              "source": "Mock Security Service",
+              "reused": false,
+              "dependsOn": [
+                "6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304"
+              ],
+              "expiresAt": "2026-07-10T23:49:08.825608+00:00"
+            }
+          ],
+          "comparisons": {
+            "jsonSchema": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "Draft 2020-12 accepted the canonical structure and local field bounds; it did not establish optimality or evidence binding.",
+              "issues": [],
+              "implementation": "PurchasingSchemas/PurchaseSnapshot.schema.json (JsonSchema.Net)"
+            },
+            "procedural": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "F# recomputes allocation, TCO, and evidence predicates before returning a decision.",
+              "issues": [],
+              "implementation": "procedural F# post-hoc validator"
+            },
+            "opa": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "Rego independently confirms optimal allocation, exact pricing, and current evidence policy.",
+              "issues": [],
+              "implementation": "OPA/Rego v1.17.0 exhaustive policy bundle"
+            },
+            "dependentTypes": {
+              "accepted": true,
+              "status": "proof-checked",
+              "summary": "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer.",
+              "issues": [],
+              "implementation": "online F* checker + VerifiedCloudPurchasing optimal_allocation"
+            },
+            "fStar": {
+              "accepted": true,
+              "status": "proof-checked",
+              "summary": "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer.",
+              "issues": [],
+              "implementation": "online F* checker + VerifiedCloudPurchasing optimal_allocation"
+            }
+          },
+          "suggestions": [
+            "Confirm purchase.",
+            "Use the new inventory capacity snapshot."
+          ],
+          "nextActions": [
+            {
+              "id": "confirm",
+              "label": "Confirm and issue",
+              "message": "Confirm purchase.",
+              "kind": "commit"
+            },
+            {
+              "id": "inventory-change",
+              "label": "Apply inventory change",
+              "message": "Use the new inventory capacity snapshot.",
+              "kind": "amendment"
+            }
+          ],
+          "ready": true,
+          "audit": {
+            "generatedFStar": "module PurchaseRevision_0D664C006BD57962\n\nopen VerifiedCloudPurchasing\n\n(* Closed, generated proof artifact. Every value below comes from one\n   immutable purchasing revision; no procedural validation result is used. *)\nlet evaluated_at_epoch : nat = 1783712948\n\nlet need : commercial_need =\n  { asset_sku = \"H100\";\n    requested_region = USEast1;\n    quantity = 100;\n    term_months = 12 }\n\nlet inventory : inventory_snapshot =\n  { snapshot_id = \"inventory-us-east-1-v1\";\n    inventory_region = USEast1;\n    zone_a_permitted = true;\n    zone_b_permitted = true;\n    zone_c_permitted = true;\n    capacity_a = 40;\n    capacity_b = 50;\n    capacity_c = 30;\n    price_a_cents_per_month = 92000;\n    price_b_cents_per_month = 90000;\n    price_c_cents_per_month = 88000 }\n\n(* This annotation checks all feasibility constraints for the submitted plan. *)\nlet submitted_allocation : allocation need inventory =\n  { bound_asset_sku = \"H100\";\n    bound_term_months = 12;\n    bound_inventory_snapshot_id = \"inventory-us-east-1-v1\";\n    zone_a_count = 20;\n    zone_b_count = 50;\n    zone_c_count = 30 }\n\n(* The finite verified allocator upgrades the plan to the final optimal type. *)\nlet selected_allocation : optimal_allocation need inventory =\n  allocate_feasible need inventory submitted_allocation\n\n(* This prevents a different minimum-cost plan from being substituted. *)\nlet selected_allocation_is_exact : squash (\n  selected_allocation.zone_a_count = 20 /\\\n  selected_allocation.zone_b_count = 50 /\\\n  selected_allocation.zone_c_count = 30 /\\\n  monthly_compute_cost inventory selected_allocation = 8980000) = ()\n\n(* Literal quote fields must satisfy checked_quote's allocation-derived refinements. *)\nlet checked_purchase_quote : checked_quote need inventory selected_allocation =\n  { quote_id = \"quote-c5f3593b7ac2159d\";\n    vendor = \"Nimbus Compute\";\n    valid_until_epoch = 1783720145;\n    compute_term_cents = 107760000;\n    storage_term_cents = 1200000;\n    discount_basis_points = 1000;\n    discount_cents = 10776000;\n    total_term_cents = 98184000 }\n\nlet budget_attestation\n  : budget_reservation \"AI-42\" checked_purchase_quote =\n  { reservation_id = \"budget-d2e1ced2f62fa787\";\n    reservation_source = \"Mock Budget Service\";\n    reserved_cents = 100000000;\n    budget_valid_until_epoch = 1783720145;\n    reservation_unconsumed = true }\n\nlet security_attestation\n  : security_clearance checked_purchase_quote.vendor need.requested_region \n      RegulatedUSHealthcare =\n  { security_attestation_id = \"security-6b8b01fbbe5da78d\";\n    security_source = \"Mock Security Service\";\n    encryption_approved = true;\n    risk_tier = 2;\n    security_valid_until_epoch = 1783727348 }\n\nlet approval_attestation\n  : approval \"AI-42\" checked_purchase_quote =\n  { approval_attestation_id = \"approval-b32f7748b842432e\";\n    approval_source = \"Mock Approval Service\";\n    authority = VicePresidentAndFinance;\n    approval_valid_until_epoch = 1783727345 }\n\nlet residency_attestation\n  : residency_clearance selected_allocation RegulatedUSHealthcare =\n  { residency_attestation_id = \"residency-4ac45dd411f35e71\";\n    residency_source = \"Mock Residency Service\";\n    all_allocated_zones_in_us = true;\n    residency_valid_until_epoch = 1783727348 }\n\nlet profile : purchase_profile = RegulatedPurchase\n\nlet context : purchase_context =\n  { commercial = need;\n    cost_center = \"AI-42\";\n    workload = RegulatedUSHealthcare }\n\n(* Exact host correlation keys are retained in the checked module for audit. *)\nlet submitted_need_digest : string = \"4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa\"\nlet submitted_inventory_digest : string = \"f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8\"\nlet submitted_quote_allocation_digest : string = \"bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77\"\nlet submitted_budget_subject_key : string = \"d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f\"\nlet submitted_security_subject_key : string = \"6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304\"\nlet submitted_approval_subject_key : string = \"b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb\"\nlet submitted_residency_subject_key : string = \"4ac45dd411f35e71c627a213e7eb1c25c2b21e3d28906dcc02080b0cda78ecc7\"\n\n(* These closed propositions bind host attestation subjects/sources/kinds and time. *)\nlet authoritative_host_bindings : squash \n  (True) = ()\n\nlet attestations_are_current : squash (\n  checked_purchase_quote.valid_until_epoch > evaluated_at_epoch /\\\n  budget_attestation.budget_valid_until_epoch > evaluated_at_epoch /\\\n  security_attestation.security_valid_until_epoch > evaluated_at_epoch /\\\n  approval_attestation.approval_valid_until_epoch > evaluated_at_epoch /\\\n  residency_attestation.residency_valid_until_epoch > evaluated_at_epoch) = ()\n\nlet evidence\n  : purchase_evidence profile context inventory selected_allocation checked_purchase_quote =\n  { budget = budget_attestation;\n    security = security_attestation;\n    business_approval = approval_attestation;\n    residency = Some residency_attestation;\n    profile_binding = ();\n    residency_obligation = () }\n\nlet checked_ready\n  : purchase_order_ready profile context inventory selected_allocation checked_purchase_quote =\n  compose_ready profile context inventory selected_allocation checked_purchase_quote evidence\n",
+            "checkerOutput": "stdout:\nVerified module: PurchaseRevision_0D664C006BD57962\nAll verification conditions discharged successfully\nstderr:\n* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\nexit-code: 0",
+            "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+            "trustedComputingBase": [
+              "mock catalog, budget, security, approval, and residency adapters",
+              "clock and attestation-expiry source",
+              "F* checker bridge and opaque host capability",
+              "atomic in-memory reservation consumer"
+            ],
+            "hashes": [
+              {
+                "name": "fstar-model",
+                "value": "322c280ac079059078972c6dfc9c2963bb19500bc5f1b27ad4ba5c7e3b280fad"
+              },
+              {
+                "name": "generated-fstar",
+                "value": "45d4f9222b6f950a05740b396d802d3fdbd8fc6e876e9dbf4c5dcd92134c6592"
+              },
+              {
+                "name": "opa-policy",
+                "value": "e8c1327057f1e649fd89faa1af8e25f470f09ff546734df793c3ed10d0aa599c"
+              },
+              {
+                "name": "json-schema",
+                "value": "adc249564945b8c82507d13d597fc785816a8a26d6e32434e565085673816efc"
+              },
+              {
+                "name": "request",
+                "value": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              {
+                "name": "inventory",
+                "value": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              },
+              {
+                "name": "allocation",
+                "value": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              },
+              {
+                "name": "quote",
+                "value": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              }
+            ]
+          }
+        },
+        "stderr": "",
+        "passed": true
+      },
+      {
+        "id": "confirm",
+        "category": "api",
+        "method": "POST",
+        "url": "http://127.0.0.1:5087/api/purchasing/v1/sessions/c51d9f00da154e2aa565fd7809be85d2/messages",
+        "request": {
+          "text": "Confirm purchase."
+        },
+        "expectedStatus": 200,
+        "httpStatus": 200,
+        "transportExitCode": 0,
+        "assertion": ".stage == \"issued\"\n       and .issuedOrder.totalCents == 98184000\n       and (.issuedOrder.attestationIds | length) == 4\n       and ([.evidence[] | select(.kind == \"budget\" and .status == \"consumed\")] | length) > 0",
+        "assertionPassed": true,
+        "durationMs": 117,
+        "responseSha256": "728593daffae4bce68174e0cd69ccf55da4e3e199eba1e31db458481fc2d87af",
+        "response": {
+          "id": "c51d9f00da154e2aa565fd7809be85d2",
+          "sessionId": "c51d9f00da154e2aa565fd7809be85d2",
+          "revision": 3,
+          "mode": "guided",
+          "stage": "issued",
+          "createdAt": "2026-07-10T19:49:03.741891+00:00",
+          "updatedAt": "2026-07-10T19:49:11.87953+00:00",
+          "messages": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            },
+            {
+              "id": "message-92e4d9a82d034a22b0d2e3cded59807b",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-3ee6a16e8b8d4d359034ed13122908e4",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 1 is proof-ready: 16/34/30 GPUs, $784,176.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-47722efb91734776b6a79ed4be7447d4",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Change the quantity to 100 GPUs.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-58f845c950d1408fa1325b120ab8b254",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 2 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-fda68ee5a8e64a289a5e7eefc8515aaf",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "This is regulated US healthcare data.",
+              "createdAt": "2026-07-10T19:49:08.825608+00:00"
+            },
+            {
+              "id": "message-1e17e7041ac74a09b74542e6766c4612",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 3 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (regulated-us-healthcare). Security was refreshed and residency evidence was added. Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:08.825608+00:00"
+            },
+            {
+              "id": "message-d08c7def1a364bbeacc08b68aa82f4f3",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Confirm purchase.",
+              "createdAt": "2026-07-10T19:49:11.87953+00:00"
+            },
+            {
+              "id": "message-9ca805ccad4c46028fe8b2dec2e1a958",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "issued",
+              "text": "Order purchase-order-0a8b07f6d94d0ee3 was issued. Budget reservation budget-d2e1ced2f62fa787 was consumed exactly once.",
+              "createdAt": "2026-07-10T19:49:11.87953+00:00"
+            }
+          ],
+          "transcript": [
+            {
+              "id": "message-569e4639fdc247fcb954e34c16ed61a5",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "welcome",
+              "text": "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness.",
+              "createdAt": "2026-07-10T19:49:03.741891+00:00"
+            },
+            {
+              "id": "message-92e4d9a82d034a22b0d2e3cded59807b",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-3ee6a16e8b8d4d359034ed13122908e4",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 1 is proof-ready: 16/34/30 GPUs, $784,176.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:03.876204+00:00"
+            },
+            {
+              "id": "message-47722efb91734776b6a79ed4be7447d4",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Change the quantity to 100 GPUs.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-58f845c950d1408fa1325b120ab8b254",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 2 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (confidential). Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:05.671614+00:00"
+            },
+            {
+              "id": "message-fda68ee5a8e64a289a5e7eefc8515aaf",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "This is regulated US healthcare data.",
+              "createdAt": "2026-07-10T19:49:08.825608+00:00"
+            },
+            {
+              "id": "message-1e17e7041ac74a09b74542e6766c4612",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "proof-result",
+              "text": "Revision 3 is proof-ready: 20/50/30 GPUs, $981,840.00 for 12 months (regulated-us-healthcare). Security was refreshed and residency evidence was added. Say ‘confirm purchase’ to atomically issue the order.",
+              "createdAt": "2026-07-10T19:49:08.825608+00:00"
+            },
+            {
+              "id": "message-d08c7def1a364bbeacc08b68aa82f4f3",
+              "actor": "buyer",
+              "role": "user",
+              "kind": "message",
+              "text": "Confirm purchase.",
+              "createdAt": "2026-07-10T19:49:11.87953+00:00"
+            },
+            {
+              "id": "message-9ca805ccad4c46028fe8b2dec2e1a958",
+              "actor": "purchasing-assistant",
+              "role": "assistant",
+              "kind": "issued",
+              "text": "Order purchase-order-0a8b07f6d94d0ee3 was issued. Budget reservation budget-d2e1ced2f62fa787 was consumed exactly once.",
+              "createdAt": "2026-07-10T19:49:11.87953+00:00"
+            }
+          ],
+          "currentRequest": {
+            "assetSku": "H100",
+            "quantity": 100,
+            "months": 12,
+            "region": "us-east-1",
+            "workload": "regulated-us-healthcare",
+            "profile": "regulated",
+            "costCenter": "AI-42",
+            "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+          },
+          "request": {
+            "assetSku": "H100",
+            "quantity": 100,
+            "months": 12,
+            "region": "us-east-1",
+            "workload": "regulated-us-healthcare",
+            "profile": "regulated",
+            "costCenter": "AI-42",
+            "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+          },
+          "inventory": {
+            "id": "inventory-us-east-1-v1",
+            "version": 1,
+            "region": "us-east-1",
+            "digest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "zones": [
+              {
+                "name": "us-east-1a",
+                "capacity": 40,
+                "pricePerGpuMonth": 920,
+                "pricePerGpuMonthCents": 92000,
+                "pricePerGpuMonthDisplay": "$920.00",
+                "permitted": true
+              },
+              {
+                "name": "us-east-1b",
+                "capacity": 50,
+                "pricePerGpuMonth": 900,
+                "pricePerGpuMonthCents": 90000,
+                "pricePerGpuMonthDisplay": "$900.00",
+                "permitted": true
+              },
+              {
+                "name": "us-east-1c",
+                "capacity": 30,
+                "pricePerGpuMonth": 880,
+                "pricePerGpuMonthCents": 88000,
+                "pricePerGpuMonthDisplay": "$880.00",
+                "permitted": true
+              }
+            ]
+          },
+          "allocation": {
+            "id": "allocation-8e237b9d9818e0e5",
+            "zoneA": 20,
+            "zoneB": 50,
+            "zoneC": 30,
+            "lines": [
+              {
+                "zone": "us-east-1a",
+                "count": 20,
+                "capacity": 40,
+                "pricePerGpuMonthCents": 92000,
+                "monthlyCostCents": 1840000,
+                "monthlyCostDisplay": "$18,400.00"
+              },
+              {
+                "zone": "us-east-1b",
+                "count": 50,
+                "capacity": 50,
+                "pricePerGpuMonthCents": 90000,
+                "monthlyCostCents": 4500000,
+                "monthlyCostDisplay": "$45,000.00"
+              },
+              {
+                "zone": "us-east-1c",
+                "count": 30,
+                "capacity": 30,
+                "pricePerGpuMonthCents": 88000,
+                "monthlyCostCents": 2640000,
+                "monthlyCostDisplay": "$26,400.00"
+              }
+            ],
+            "monthlyComputeCost": 8980000,
+            "monthlyComputeCostCents": 8980000,
+            "monthlyComputeCostDisplay": "$89,800.00",
+            "feasible": true,
+            "optimal": true,
+            "feasibleAlternativeCount": 176,
+            "needDigest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+            "inventoryDigest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "digest": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+          },
+          "quote": {
+            "id": "quote-c5f3593b7ac2159d",
+            "vendor": "Nimbus Compute",
+            "computeTermCost": 107760000,
+            "computeTermCostCents": 107760000,
+            "computeTermCostDisplay": "$1,077,600.00",
+            "storageTermCost": 1200000,
+            "storageTermCostCents": 1200000,
+            "storageTermCostDisplay": "$12,000.00",
+            "discount": 10776000,
+            "discountCents": 10776000,
+            "discountDisplay": "$107,760.00",
+            "total": 98184000,
+            "totalCents": 98184000,
+            "totalDisplay": "$981,840.00",
+            "discountBasisPoints": 1000,
+            "rounding": "floor-to-cent",
+            "allocationDigest": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+            "digest": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+          },
+          "revisions": [
+            {
+              "revision": 1,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 80,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "confidential",
+                "profile": "standard",
+                "costCenter": "AI-42",
+                "digest": "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-e07821144b9dfd3f",
+              "quoteId": "quote-9aed3ee28705c439",
+              "evidenceIds": [
+                "allocation-e07821144b9dfd3f",
+                "quote-9aed3ee28705c439",
+                "budget-4447a12528e52678",
+                "security-0e0d232f61de0eb0",
+                "approval-5c7185b5d892dbaa"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "13f0bf2d3e2f15835a1a4361e42adfd7b681f71788126c6a729e91002d1a6cb9",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:03.876204+00:00",
+              "change": "Initial commercial need"
+            },
+            {
+              "revision": 2,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 100,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "confidential",
+                "profile": "standard",
+                "costCenter": "AI-42",
+                "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-8e237b9d9818e0e5",
+              "quoteId": "quote-c5f3593b7ac2159d",
+              "evidenceIds": [
+                "allocation-8e237b9d9818e0e5",
+                "quote-c5f3593b7ac2159d",
+                "budget-d2e1ced2f62fa787",
+                "security-0e0d232f61de0eb0",
+                "approval-b32f7748b842432e"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "c611dafbccb802f979db30fd6b62211d22a75231260e113fe548fe65de0a1661",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:05.671614+00:00",
+              "change": "Quantity amended to 100"
+            },
+            {
+              "revision": 3,
+              "request": {
+                "assetSku": "H100",
+                "quantity": 100,
+                "months": 12,
+                "region": "us-east-1",
+                "workload": "regulated-us-healthcare",
+                "profile": "regulated",
+                "costCenter": "AI-42",
+                "digest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              "inventoryId": "inventory-us-east-1-v1",
+              "allocationId": "allocation-8e237b9d9818e0e5",
+              "quoteId": "quote-c5f3593b7ac2159d",
+              "evidenceIds": [
+                "allocation-8e237b9d9818e0e5",
+                "quote-c5f3593b7ac2159d",
+                "budget-d2e1ced2f62fa787",
+                "security-6b8b01fbbe5da78d",
+                "approval-b32f7748b842432e",
+                "residency-4ac45dd411f35e71"
+              ],
+              "ready": true,
+              "proofAccepted": true,
+              "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+              "proofModuleHash": "45d4f9222b6f950a05740b396d802d3fdbd8fc6e876e9dbf4c5dcd92134c6592",
+              "proofIssues": [],
+              "createdAt": "2026-07-10T19:49:08.825608+00:00",
+              "change": "Workload changed to regulated US healthcare"
+            }
+          ],
+          "evidence": [
+            {
+              "id": "allocation-8e237b9d9818e0e5",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "reused",
+              "subjectKey": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+              "source": "Verified exhaustive allocator",
+              "reused": true,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "allocation-e07821144b9dfd3f",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "invalidated",
+              "subjectKey": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+              "source": "Verified exhaustive allocator",
+              "reason": "The commercial need or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "approval-5c7185b5d892dbaa",
+              "kind": "approval",
+              "label": "director+finance approval",
+              "status": "invalidated",
+              "subjectKey": "5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4",
+              "source": "Mock Approval Service",
+              "reason": "The quote or required approval tier changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00",
+              "authority": "director+finance"
+            },
+            {
+              "id": "approval-b32f7748b842432e",
+              "kind": "approval",
+              "label": "vp+finance approval",
+              "status": "reused",
+              "subjectKey": "b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb",
+              "source": "Mock Approval Service",
+              "reused": true,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T23:49:05.671614+00:00",
+              "authority": "vp+finance"
+            },
+            {
+              "id": "budget-4447a12528e52678",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "invalidated",
+              "subjectKey": "4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce",
+              "source": "Mock Budget Service",
+              "reason": "The cost center or exact quote changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T21:49:03.876204+00:00",
+              "amountCents": 80000000
+            },
+            {
+              "id": "budget-d2e1ced2f62fa787",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "consumed",
+              "subjectKey": "d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f",
+              "source": "Mock Budget Service",
+              "reason": "Atomically consumed by issued order purchase-order-0a8b07f6d94d0ee3.",
+              "reused": false,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T21:49:05.671614+00:00",
+              "amountCents": 100000000
+            },
+            {
+              "id": "quote-9aed3ee28705c439",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "invalidated",
+              "subjectKey": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48",
+              "source": "Verified pricing computation",
+              "reason": "The allocation, commercial need, or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              ],
+              "amountCents": 78417600
+            },
+            {
+              "id": "quote-c5f3593b7ac2159d",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "reused",
+              "subjectKey": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078",
+              "source": "Verified pricing computation",
+              "reused": true,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              ],
+              "amountCents": 98184000
+            },
+            {
+              "id": "residency-4ac45dd411f35e71",
+              "kind": "residency",
+              "label": "US healthcare data residency",
+              "status": "active",
+              "subjectKey": "4ac45dd411f35e71c627a213e7eb1c25c2b21e3d28906dcc02080b0cda78ecc7",
+              "source": "Mock Residency Service",
+              "reused": false,
+              "dependsOn": [
+                "allocation-8e237b9d9818e0e5"
+              ],
+              "expiresAt": "2026-07-10T23:49:08.825608+00:00"
+            },
+            {
+              "id": "security-0e0d232f61de0eb0",
+              "kind": "security",
+              "label": "confidential workload clearance",
+              "status": "invalidated",
+              "subjectKey": "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794",
+              "source": "Mock Security Service",
+              "reason": "The vendor, region, or workload changed.",
+              "reused": false,
+              "dependsOn": [
+                "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00"
+            },
+            {
+              "id": "security-6b8b01fbbe5da78d",
+              "kind": "security",
+              "label": "regulated-us-healthcare workload clearance",
+              "status": "active",
+              "subjectKey": "6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304",
+              "source": "Mock Security Service",
+              "reused": false,
+              "dependsOn": [
+                "6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304"
+              ],
+              "expiresAt": "2026-07-10T23:49:08.825608+00:00"
+            }
+          ],
+          "evidenceGraph": [
+            {
+              "id": "allocation-8e237b9d9818e0e5",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "reused",
+              "subjectKey": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+              "source": "Verified exhaustive allocator",
+              "reused": true,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "allocation-e07821144b9dfd3f",
+              "kind": "allocation",
+              "label": "Minimum-cost three-zone allocation",
+              "status": "invalidated",
+              "subjectKey": "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f",
+              "source": "Verified exhaustive allocator",
+              "reason": "The commercial need or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              ]
+            },
+            {
+              "id": "approval-5c7185b5d892dbaa",
+              "kind": "approval",
+              "label": "director+finance approval",
+              "status": "invalidated",
+              "subjectKey": "5c7185b5d892dbaae20aea757693f57901e99c9ceae7eed5277fc01a64f820a4",
+              "source": "Mock Approval Service",
+              "reason": "The quote or required approval tier changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00",
+              "authority": "director+finance"
+            },
+            {
+              "id": "approval-b32f7748b842432e",
+              "kind": "approval",
+              "label": "vp+finance approval",
+              "status": "reused",
+              "subjectKey": "b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb",
+              "source": "Mock Approval Service",
+              "reused": true,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T23:49:05.671614+00:00",
+              "authority": "vp+finance"
+            },
+            {
+              "id": "budget-4447a12528e52678",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "invalidated",
+              "subjectKey": "4447a12528e526785b62fae60644c6d781c6c4fdbd4c237f1af346a16be42fce",
+              "source": "Mock Budget Service",
+              "reason": "The cost center or exact quote changed.",
+              "reused": false,
+              "dependsOn": [
+                "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48"
+              ],
+              "expiresAt": "2026-07-10T21:49:03.876204+00:00",
+              "amountCents": 80000000
+            },
+            {
+              "id": "budget-d2e1ced2f62fa787",
+              "kind": "budget",
+              "label": "AI-42 reservation",
+              "status": "consumed",
+              "subjectKey": "d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f",
+              "source": "Mock Budget Service",
+              "reason": "Atomically consumed by issued order purchase-order-0a8b07f6d94d0ee3.",
+              "reused": false,
+              "dependsOn": [
+                "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              ],
+              "expiresAt": "2026-07-10T21:49:05.671614+00:00",
+              "amountCents": 100000000
+            },
+            {
+              "id": "quote-9aed3ee28705c439",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "invalidated",
+              "subjectKey": "9e6edccf115616255892842c026a5a311b361776dce376d5804000b4c8fc2c48",
+              "source": "Verified pricing computation",
+              "reason": "The allocation, commercial need, or inventory snapshot changed.",
+              "reused": false,
+              "dependsOn": [
+                "1c58e4bcaea891f7ac2025dc05e37573e5d4e5c01b71b60da683fb0932a6fa60",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "947002527efe4c685574682ee582aab2037ea9a5e44e9f7eaa745e552ba8355f"
+              ],
+              "amountCents": 78417600
+            },
+            {
+              "id": "quote-c5f3593b7ac2159d",
+              "kind": "quote",
+              "label": "Allocation-derived term quote",
+              "status": "reused",
+              "subjectKey": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078",
+              "source": "Verified pricing computation",
+              "reused": true,
+              "dependsOn": [
+                "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+                "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+                "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              ],
+              "amountCents": 98184000
+            },
+            {
+              "id": "residency-4ac45dd411f35e71",
+              "kind": "residency",
+              "label": "US healthcare data residency",
+              "status": "active",
+              "subjectKey": "4ac45dd411f35e71c627a213e7eb1c25c2b21e3d28906dcc02080b0cda78ecc7",
+              "source": "Mock Residency Service",
+              "reused": false,
+              "dependsOn": [
+                "allocation-8e237b9d9818e0e5"
+              ],
+              "expiresAt": "2026-07-10T23:49:08.825608+00:00"
+            },
+            {
+              "id": "security-0e0d232f61de0eb0",
+              "kind": "security",
+              "label": "confidential workload clearance",
+              "status": "invalidated",
+              "subjectKey": "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794",
+              "source": "Mock Security Service",
+              "reason": "The vendor, region, or workload changed.",
+              "reused": false,
+              "dependsOn": [
+                "0e0d232f61de0eb09c5e43dd0793692c2057641ea794790bb69adc3399bca794"
+              ],
+              "expiresAt": "2026-07-10T23:49:03.876204+00:00"
+            },
+            {
+              "id": "security-6b8b01fbbe5da78d",
+              "kind": "security",
+              "label": "regulated-us-healthcare workload clearance",
+              "status": "active",
+              "subjectKey": "6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304",
+              "source": "Mock Security Service",
+              "reused": false,
+              "dependsOn": [
+                "6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304"
+              ],
+              "expiresAt": "2026-07-10T23:49:08.825608+00:00"
+            }
+          ],
+          "comparisons": {
+            "jsonSchema": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "Draft 2020-12 accepted the canonical structure and local field bounds; it did not establish optimality or evidence binding.",
+              "issues": [],
+              "implementation": "PurchasingSchemas/PurchaseSnapshot.schema.json (JsonSchema.Net)"
+            },
+            "procedural": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "F# recomputes allocation, TCO, and evidence predicates before returning a decision.",
+              "issues": [],
+              "implementation": "procedural F# post-hoc validator"
+            },
+            "opa": {
+              "accepted": true,
+              "status": "accepted",
+              "summary": "Rego independently confirms optimal allocation, exact pricing, and current evidence policy.",
+              "issues": [],
+              "implementation": "OPA/Rego v1.17.0 exhaustive policy bundle"
+            },
+            "dependentTypes": {
+              "accepted": true,
+              "status": "proof-checked",
+              "summary": "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer.",
+              "issues": [],
+              "implementation": "online F* checker + VerifiedCloudPurchasing optimal_allocation"
+            },
+            "fStar": {
+              "accepted": true,
+              "status": "proof-checked",
+              "summary": "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer.",
+              "issues": [],
+              "implementation": "online F* checker + VerifiedCloudPurchasing optimal_allocation"
+            }
+          },
+          "suggestions": [],
+          "nextActions": [],
+          "ready": true,
+          "issuedOrder": {
+            "id": "purchase-order-0a8b07f6d94d0ee3",
+            "issuedAt": "2026-07-10T19:49:11.87953+00:00",
+            "requestDigest": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa",
+            "inventoryDigest": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8",
+            "allocationDigest": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77",
+            "quoteDigest": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078",
+            "totalCents": 98184000,
+            "totalDisplay": "$981,840.00",
+            "certificateDigest": "0a8b07f6d94d0ee3de7447572289203396a1cb3eb769ea225ade52e006790ac6",
+            "attestationIds": [
+              "budget-d2e1ced2f62fa787",
+              "security-6b8b01fbbe5da78d",
+              "approval-b32f7748b842432e",
+              "residency-4ac45dd411f35e71"
+            ],
+            "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+            "policyVersion": "purchasing-policy-v1",
+            "moduleHashes": [
+              {
+                "name": "fstar-model",
+                "value": "322c280ac079059078972c6dfc9c2963bb19500bc5f1b27ad4ba5c7e3b280fad"
+              },
+              {
+                "name": "generated-fstar",
+                "value": "45d4f9222b6f950a05740b396d802d3fdbd8fc6e876e9dbf4c5dcd92134c6592"
+              },
+              {
+                "name": "opa-policy",
+                "value": "e8c1327057f1e649fd89faa1af8e25f470f09ff546734df793c3ed10d0aa599c"
+              },
+              {
+                "name": "json-schema",
+                "value": "adc249564945b8c82507d13d597fc785816a8a26d6e32434e565085673816efc"
+              },
+              {
+                "name": "request",
+                "value": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              {
+                "name": "inventory",
+                "value": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              },
+              {
+                "name": "allocation",
+                "value": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              },
+              {
+                "name": "quote",
+                "value": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              }
+            ]
+          },
+          "audit": {
+            "generatedFStar": "module PurchaseRevision_0D664C006BD57962\n\nopen VerifiedCloudPurchasing\n\n(* Closed, generated proof artifact. Every value below comes from one\n   immutable purchasing revision; no procedural validation result is used. *)\nlet evaluated_at_epoch : nat = 1783712948\n\nlet need : commercial_need =\n  { asset_sku = \"H100\";\n    requested_region = USEast1;\n    quantity = 100;\n    term_months = 12 }\n\nlet inventory : inventory_snapshot =\n  { snapshot_id = \"inventory-us-east-1-v1\";\n    inventory_region = USEast1;\n    zone_a_permitted = true;\n    zone_b_permitted = true;\n    zone_c_permitted = true;\n    capacity_a = 40;\n    capacity_b = 50;\n    capacity_c = 30;\n    price_a_cents_per_month = 92000;\n    price_b_cents_per_month = 90000;\n    price_c_cents_per_month = 88000 }\n\n(* This annotation checks all feasibility constraints for the submitted plan. *)\nlet submitted_allocation : allocation need inventory =\n  { bound_asset_sku = \"H100\";\n    bound_term_months = 12;\n    bound_inventory_snapshot_id = \"inventory-us-east-1-v1\";\n    zone_a_count = 20;\n    zone_b_count = 50;\n    zone_c_count = 30 }\n\n(* The finite verified allocator upgrades the plan to the final optimal type. *)\nlet selected_allocation : optimal_allocation need inventory =\n  allocate_feasible need inventory submitted_allocation\n\n(* This prevents a different minimum-cost plan from being substituted. *)\nlet selected_allocation_is_exact : squash (\n  selected_allocation.zone_a_count = 20 /\\\n  selected_allocation.zone_b_count = 50 /\\\n  selected_allocation.zone_c_count = 30 /\\\n  monthly_compute_cost inventory selected_allocation = 8980000) = ()\n\n(* Literal quote fields must satisfy checked_quote's allocation-derived refinements. *)\nlet checked_purchase_quote : checked_quote need inventory selected_allocation =\n  { quote_id = \"quote-c5f3593b7ac2159d\";\n    vendor = \"Nimbus Compute\";\n    valid_until_epoch = 1783720145;\n    compute_term_cents = 107760000;\n    storage_term_cents = 1200000;\n    discount_basis_points = 1000;\n    discount_cents = 10776000;\n    total_term_cents = 98184000 }\n\nlet budget_attestation\n  : budget_reservation \"AI-42\" checked_purchase_quote =\n  { reservation_id = \"budget-d2e1ced2f62fa787\";\n    reservation_source = \"Mock Budget Service\";\n    reserved_cents = 100000000;\n    budget_valid_until_epoch = 1783720145;\n    reservation_unconsumed = true }\n\nlet security_attestation\n  : security_clearance checked_purchase_quote.vendor need.requested_region \n      RegulatedUSHealthcare =\n  { security_attestation_id = \"security-6b8b01fbbe5da78d\";\n    security_source = \"Mock Security Service\";\n    encryption_approved = true;\n    risk_tier = 2;\n    security_valid_until_epoch = 1783727348 }\n\nlet approval_attestation\n  : approval \"AI-42\" checked_purchase_quote =\n  { approval_attestation_id = \"approval-b32f7748b842432e\";\n    approval_source = \"Mock Approval Service\";\n    authority = VicePresidentAndFinance;\n    approval_valid_until_epoch = 1783727345 }\n\nlet residency_attestation\n  : residency_clearance selected_allocation RegulatedUSHealthcare =\n  { residency_attestation_id = \"residency-4ac45dd411f35e71\";\n    residency_source = \"Mock Residency Service\";\n    all_allocated_zones_in_us = true;\n    residency_valid_until_epoch = 1783727348 }\n\nlet profile : purchase_profile = RegulatedPurchase\n\nlet context : purchase_context =\n  { commercial = need;\n    cost_center = \"AI-42\";\n    workload = RegulatedUSHealthcare }\n\n(* Exact host correlation keys are retained in the checked module for audit. *)\nlet submitted_need_digest : string = \"4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa\"\nlet submitted_inventory_digest : string = \"f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8\"\nlet submitted_quote_allocation_digest : string = \"bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77\"\nlet submitted_budget_subject_key : string = \"d2e1ced2f62fa787e122be8c2d78762feb696f957321cc1b83dd51d93fbb074f\"\nlet submitted_security_subject_key : string = \"6b8b01fbbe5da78d6d72ad78cf229f9607f6dcb3f839c5c9db7abd51547d1304\"\nlet submitted_approval_subject_key : string = \"b32f7748b842432ef54a1f91c26bb6160808c535660831f2bdf5fa96aac708eb\"\nlet submitted_residency_subject_key : string = \"4ac45dd411f35e71c627a213e7eb1c25c2b21e3d28906dcc02080b0cda78ecc7\"\n\n(* These closed propositions bind host attestation subjects/sources/kinds and time. *)\nlet authoritative_host_bindings : squash \n  (True) = ()\n\nlet attestations_are_current : squash (\n  checked_purchase_quote.valid_until_epoch > evaluated_at_epoch /\\\n  budget_attestation.budget_valid_until_epoch > evaluated_at_epoch /\\\n  security_attestation.security_valid_until_epoch > evaluated_at_epoch /\\\n  approval_attestation.approval_valid_until_epoch > evaluated_at_epoch /\\\n  residency_attestation.residency_valid_until_epoch > evaluated_at_epoch) = ()\n\nlet evidence\n  : purchase_evidence profile context inventory selected_allocation checked_purchase_quote =\n  { budget = budget_attestation;\n    security = security_attestation;\n    business_approval = approval_attestation;\n    residency = Some residency_attestation;\n    profile_binding = ();\n    residency_obligation = () }\n\nlet checked_ready\n  : purchase_order_ready profile context inventory selected_allocation checked_purchase_quote =\n  compose_ready profile context inventory selected_allocation checked_purchase_quote evidence\n",
+            "checkerOutput": "stdout:\nVerified module: PurchaseRevision_0D664C006BD57962\nAll verification conditions discharged successfully\nstderr:\n* Warning 241 at /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst(0,0-0,0):\n  - Unable to load\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    since checked file\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst.checked\n    does not exist; will recheck\n    /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api/FStar/Purchasing/VerifiedCloudPurchasing.fst\n    (suppressing this warning for further modules)\nexit-code: 0",
+            "checkerVersion": "F* 2025.12.15\nplatform=Darwin_arm64\nsystem=Unix\ncompiler=OCaml 4.14.2\ndate=2025-12-15 17:45:02 -0800\ncommit=89901492c020c74b82d811d27f3149c222d9b8b5",
+            "trustedComputingBase": [
+              "mock catalog, budget, security, approval, and residency adapters",
+              "clock and attestation-expiry source",
+              "F* checker bridge and opaque host capability",
+              "atomic in-memory reservation consumer"
+            ],
+            "hashes": [
+              {
+                "name": "fstar-model",
+                "value": "322c280ac079059078972c6dfc9c2963bb19500bc5f1b27ad4ba5c7e3b280fad"
+              },
+              {
+                "name": "generated-fstar",
+                "value": "45d4f9222b6f950a05740b396d802d3fdbd8fc6e876e9dbf4c5dcd92134c6592"
+              },
+              {
+                "name": "opa-policy",
+                "value": "e8c1327057f1e649fd89faa1af8e25f470f09ff546734df793c3ed10d0aa599c"
+              },
+              {
+                "name": "json-schema",
+                "value": "adc249564945b8c82507d13d597fc785816a8a26d6e32434e565085673816efc"
+              },
+              {
+                "name": "request",
+                "value": "4efc595bca2a984087e1f4caf605ba1cb51a911ab2d187c2b357354c958cc3fa"
+              },
+              {
+                "name": "inventory",
+                "value": "f95e768e9e560056152519955129c41706c3ae5ea4a714ebbb4e5b738ff21bc8"
+              },
+              {
+                "name": "allocation",
+                "value": "bcdb439c78bec5cc82bd875161f3b57ebade711495086f24b06b4e3e1db72c77"
+              },
+              {
+                "name": "quote",
+                "value": "dbf385411431ffe4b91c2c04598d17a01e4e4950eb2bedd679d3535ac24dc078"
+              }
+            ]
+          }
+        },
+        "stderr": "",
+        "passed": true
+      },
+      {
+        "id": "delete",
+        "category": "api",
+        "method": "DELETE",
+        "url": "http://127.0.0.1:5087/api/purchasing/v1/sessions/c51d9f00da154e2aa565fd7809be85d2",
+        "request": null,
+        "expectedStatus": 204,
+        "httpStatus": 204,
+        "transportExitCode": 0,
+        "assertion": "",
+        "assertionPassed": true,
+        "durationMs": 22,
+        "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "response": null,
+        "stderr": "",
+        "passed": true
+      }
+    ],
+    "exactScenario": {
+      "q1": {
+        "revision": 1,
+        "allocation": [
+          16,
+          34,
+          30
+        ],
+        "computeTermCostCents": 86064000,
+        "storageTermCostCents": 960000,
+        "discountCents": 8606400,
+        "totalCents": 78417600
+      },
+      "q2": {
+        "revision": 2,
+        "allocation": [
+          20,
+          50,
+          30
+        ],
+        "computeTermCostCents": 107760000,
+        "storageTermCostCents": 1200000,
+        "discountCents": 10776000,
+        "totalCents": 98184000
+      },
+      "regulated": {
+        "revision": 3,
+        "allocationId": "allocation-8e237b9d9818e0e5",
+        "quoteId": "quote-c5f3593b7ac2159d",
+        "workload": "regulated-us-healthcare",
+        "profile": "regulated",
+        "residencyActive": true
+      },
+      "confirmation": {
+        "stage": "issued",
+        "orderId": "purchase-order-0a8b07f6d94d0ee3",
+        "totalCents": 98184000,
+        "certificateDigest": "0a8b07f6d94d0ee3de7447572289203396a1cb3eb769ea225ade52e006790ac6",
+        "attestationIds": [
+          "budget-d2e1ced2f62fa787",
+          "security-6b8b01fbbe5da78d",
+          "approval-b32f7748b842432e",
+          "residency-4ac45dd411f35e71"
+        ]
+      }
+    },
+    "serverLogSha256": "01abe771df293e3a3bade86abc92c4760c0d77da216278266253ad7779bb139b",
+    "serverLog": "info: Microsoft.Hosting.Lifetime[14]\n      Now listening on: http://127.0.0.1:5087\ninfo: Microsoft.Hosting.Lifetime[0]\n      Application started. Press Ctrl+C to shut down.\ninfo: Microsoft.Hosting.Lifetime[0]\n      Hosting environment: Production\ninfo: Microsoft.Hosting.Lifetime[0]\n      Content root path: /Users/faisalwaris/repos/TMForumDemo/Tmf921.IntentManagement.Api\ninfo: Microsoft.Hosting.Lifetime[0]\n      Application is shutting down...\n"
+  },
+  "timingSummaries": {
+    "scopeNote": "Descriptive summaries over heterogeneous recorded actions in this single run; they are not per-component allocator, OPA, checker, or end-to-end benchmark distributions.",
+    "allRecordedCommands": {
+      "samples": 18,
+      "minMs": 8,
+      "medianMs": 5014.5,
+      "p95Ms": 51302,
+      "maxMs": 51302
+    },
+    "dotnetTestCommands": {
+      "samples": 2,
+      "minMs": 9505,
+      "medianMs": 30403.5,
+      "p95Ms": 51302,
+      "maxMs": 51302
+    },
+    "fstarVerificationCommands": {
+      "samples": 10,
+      "minMs": 786,
+      "medianMs": 5014.5,
+      "p95Ms": 6947,
+      "maxMs": 6947
+    },
+    "opaPolicyTestCommands": {
+      "samples": 1,
+      "minMs": 7258,
+      "medianMs": 7258,
+      "p95Ms": 7258,
+      "maxMs": 7258
+    },
+    "guidedApiActions": {
+      "samples": 7,
+      "minMs": 20,
+      "medianMs": 117,
+      "p95Ms": 3124,
+      "maxMs": 3124
+    }
+  },
+  "outcome": {
+    "passed": true,
+    "failureCount": 0
+  }
+}

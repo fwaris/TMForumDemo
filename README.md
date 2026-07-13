@@ -1,13 +1,37 @@
-# TMF921 Intent Management Shell API
+# Proof-Checked Business Conversations
 
-This project is an F# ASP.NET Core shell implementation of the TM Forum **TMF921 Intent Management API**.
+This repository demonstrates how dependent types can mediate natural-language
+business conversations into checked operational artifacts. Its primary case is
+a guided cloud-GPU purchase with a verified minimum-cost allocation, exact
+allocation-derived pricing, and evidence-bound issuance. The existing TM Forum
+**TMF921 Intent Management API** remains as a second, standards-based case.
 
-**Demo URL after startup:** `http://localhost:8080/demo/`
+**Showcase home after startup:** `http://localhost:8080/`
+
+- Cloud purchasing: `http://localhost:8080/purchase/`
+- TMF921 intent admission: `http://localhost:8080/demo/`
 
 ## Try The Demo First
 
-The fastest way to test the application is the browser demo. Use Docker Compose
-when you want the demo to call OpenAI for live natural-language normalization.
+The purchasing story is deterministic and works without an API key:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080/purchase/` and follow the suggested turns. The
+conversation demonstrates the 80-GPU optimum, a 100-GPU amendment with
+selective evidence invalidation, and a regulated-workload residency extension.
+
+The `Offline parser` control keeps the reproducible path fully deterministic.
+Toggle it to `Live parser` to let the configured model translate otherwise
+unrecognized wording into one structured `PurchasingEvent`. The model can only
+propose a state transition or clarification: it cannot allocate GPUs, price the
+order, create attestations, or authorize commit. Explicit budget and approval
+statements from chat are retained as untrusted claims.
+
+Set `OPENAI_API_KEY` only when edited/ad-hoc natural-language input or the live
+TMF921 path is needed:
 
 Create a local `.env` file:
 
@@ -15,7 +39,7 @@ Create a local `.env` file:
 cp .env.example .env
 ```
 
-Edit `.env` and set `OPENAI_API_KEY` to your real key. Then start the app:
+Edit `.env` and set `OPENAI_API_KEY` to your real key, then start the app:
 
 ```bash
 docker compose up --build
@@ -28,19 +52,12 @@ docker build -t tmf921-intent-api .
 docker run --rm -p 8080:8080 -e OPENAI_API_KEY="$OPENAI_API_KEY" tmf921-intent-api
 ```
 
-Open the demo UI:
-
-```text
-http://localhost:8080/demo/
-```
-
-If you only want the checked-in scenario path, the app can still start without a
-key, but edited or ad-hoc natural-language demo inputs need `OPENAI_API_KEY`.
-
 Useful demo smoke checks:
 
 ```bash
 curl http://localhost:8080/health
+curl -X POST http://localhost:8080/api/purchasing/v1/sessions \
+  -H 'Content-Type: application/json' -d '{"mode":"guided"}'
 curl http://localhost:8080/tmf-api/intentManagement/v5/demo/featured-scenarios
 curl http://localhost:8080/tmf-api/intentManagement/v5/demo/scenarios/broadcast_success_01
 ```
@@ -71,6 +88,10 @@ instead.
 Implemented for v1:
 
 - `GET /health`
+- `POST /api/purchasing/v1/sessions`
+- `GET /api/purchasing/v1/sessions/{id}`
+- `POST /api/purchasing/v1/sessions/{id}/messages`
+- `DELETE /api/purchasing/v1/sessions/{id}`
 - `GET /tmf-api/intentManagement/v5/intent`
 - `POST /tmf-api/intentManagement/v5/intent`
 - `GET /tmf-api/intentManagement/v5/intent/{id}`
@@ -80,6 +101,11 @@ Implemented for v1:
 
 What this shell does:
 
+- computes a complete bounded allocation and minimum-cost witness across three availability zones
+- derives compute, storage, discount, and total term costs from that allocation
+- binds budget, security, approval, and residency attestations to their exact subjects
+- compares JSON Schema, procedural F#, OPA/Rego, and F* over the same snapshot
+- permits the mock commit only through an opaque checked purchase-ready value
 - accepts TMF921-style `Intent_FVO` payloads
 - classifies each expression as structured JSON-LD, structured normalizable input, natural language, or ambiguous input
 - normalizes structured and successfully checked natural-language intents into JSON-LD
@@ -106,7 +132,7 @@ dotnet run --project Tmf921.IntentManagement.Api/Tmf921.IntentManagement.Api.fsp
 Then open:
 
 ```text
-http://localhost:5001/demo/
+http://localhost:5001/
 ```
 
 In VS Code, use the checked-in Run and Debug profile named `default`. Its
@@ -118,6 +144,33 @@ repository is moved or cloned elsewhere. You can also bootstrap it manually:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ensure-fstar.ps1
 ```
 
+Install the pinned OPA policy engine used by the comparison lane:
+
+```bash
+scripts/ensure-opa.sh
+```
+
+On Windows:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ensure-opa.ps1
+```
+
+## Reproduce The Purchasing Evaluation
+
+Run the checked scenarios, positive and negative F* fixtures, OPA policies,
+full .NET suite, and offline API transcript with:
+
+```bash
+./scripts/run-purchasing-evaluation.sh
+```
+
+The runner writes the machine-generated manifest to
+`docs/icnp2026_submission/evaluation/purchasing_manifest.json`. It records tool
+versions, source and output hashes, exact q1/q2/regulated results, command and
+HTTP outcomes, and descriptive timing samples. Do not edit the manifest by
+hand.
+
 ## Docker
 
 Build and run the container:
@@ -127,7 +180,8 @@ docker build -t tmf921-intent-api .
 docker run --rm -p 8080:8080 -e OPENAI_API_KEY="$OPENAI_API_KEY" tmf921-intent-api
 ```
 
-The image uses Microsoft's ASP.NET runtime base image and installs F* `2025.12.15`.
+The image uses Microsoft's ASP.NET runtime base image and installs F* `2025.12.15`
+and OPA `1.17.0`.
 It defaults to `linux/amd64` because that is the Linux binary published by F*.
 The Docker demo uses checked-in scenario fixtures by default, so `/demo/` can
 start without an API key, but live demo normalization requires one. The
@@ -156,8 +210,10 @@ Verify the container:
 
 ```bash
 curl http://localhost:8080/health
+curl -X POST http://localhost:8080/api/purchasing/v1/sessions -H 'Content-Type: application/json' -d '{"mode":"guided"}'
 curl http://localhost:8080/tmf-api/intentManagement/v5/demo/featured-scenarios
 docker run --rm --entrypoint fstar.exe tmf921-intent-api --version
+docker run --rm --entrypoint opa tmf921-intent-api version
 ```
 
 ## Sample create request

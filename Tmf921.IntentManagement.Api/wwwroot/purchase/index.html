@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A guided cloud purchase whose allocation, price, and evidence are checked with dependent types.">
+  <title>Verified Cloud Purchase</title>
+  <link rel="stylesheet" href="/purchase/styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Proof-Checked Business Conversations home">
+      <span class="brand-mark">P</span>
+      <span>Proof-Checked Business Conversations</span>
+    </a>
+    <nav aria-label="Showcase navigation">
+      <a class="nav-link active" href="/purchase/">Cloud purchase</a>
+      <a class="nav-link" href="/demo/">TMF921 transfer case</a>
+    </nav>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Verified computation · dependent evidence</p>
+        <h1>A purchase order you cannot construct by accident.</h1>
+        <p class="lede">
+          Negotiate cloud capacity in ordinary language. The system computes the least-cost resilient
+          allocation, derives every price, and permits issuance only when evidence for this exact revision composes.
+        </p>
+      </div>
+      <div class="hero-proof" aria-label="Core dependent type signature">
+        <span class="proof-kicker">Authoritative boundary</span>
+        <code>compose_ready request inventory allocation quote evidence</code>
+        <span class="proof-arrow">→</span>
+        <strong>PurchaseOrderReady</strong>
+      </div>
+    </section>
+
+    <section class="live-strip" aria-live="polite">
+      <div class="live-state">
+        <span class="live-dot" id="api-dot"></span>
+        <span id="api-state">Starting a guided purchase…</span>
+      </div>
+      <div class="revision-chip" id="revision-chip">Revision —</div>
+      <button class="quiet-button" id="restart-button" type="button">Restart story</button>
+    </section>
+
+    <div class="workspace">
+      <section class="chat-panel panel" aria-labelledby="chat-heading">
+        <header class="panel-header">
+          <div>
+            <p class="panel-kicker">Guided conversation</p>
+            <h2 id="chat-heading">Purchase dialogue</h2>
+          </div>
+          <button class="mode-pill" id="mode-toggle" type="button" title="Toggle between deterministic guided parsing and optional live language parsing">Offline parser</button>
+        </header>
+
+        <div class="transcript" id="transcript" aria-live="polite">
+          <div class="loading-card">Preparing the first request…</div>
+        </div>
+
+        <div class="suggestion-wrap">
+          <p class="suggestion-label">Suggested next turn</p>
+          <div id="suggestions" class="suggestions"></div>
+        </div>
+
+        <form id="message-form" class="message-form">
+          <label class="sr-only" for="message-input">Message the purchasing agent</label>
+          <textarea id="message-input" rows="2" placeholder="Or phrase the next change in your own words…"></textarea>
+          <button id="send-button" type="submit">Send</button>
+        </form>
+        <p class="trust-note">Buyer statements remain claims. Budget, security, approval, and residency evidence comes only from authoritative adapters.</p>
+      </section>
+
+      <section class="proof-panel panel" aria-labelledby="proof-heading">
+        <header class="panel-header proof-header">
+          <div>
+            <p class="panel-kicker">Current immutable revision</p>
+            <h2 id="proof-heading">Proof workspace</h2>
+          </div>
+          <span class="readiness-badge waiting" id="readiness-badge">Collecting evidence</span>
+        </header>
+
+        <section class="request-ribbon" id="request-ribbon" aria-label="Current purchase request">
+          <div><span>Asset</span><strong>—</strong></div>
+          <div><span>Quantity</span><strong>—</strong></div>
+          <div><span>Term</span><strong>—</strong></div>
+          <div><span>Workload</span><strong>—</strong></div>
+          <div><span>Cost center</span><strong>—</strong></div>
+        </section>
+
+        <div class="proof-grid">
+          <section class="proof-card allocation-card">
+            <div class="card-title-row">
+              <div>
+                <p class="card-kicker">Computed witness</p>
+                <h3>Cost-minimal allocation</h3>
+              </div>
+              <span class="mini-status" id="allocation-status">Waiting</span>
+            </div>
+            <div id="zone-bars" class="zone-bars">
+              <div class="empty-state">Allocation appears after the buyer states a need.</div>
+            </div>
+            <div class="constraint-row" id="constraint-row"></div>
+          </section>
+
+          <section class="proof-card cost-card">
+            <div class="card-title-row">
+              <div>
+                <p class="card-kicker">Derived, never entered</p>
+                <h3>Term cost</h3>
+              </div>
+              <strong class="total-cost" id="total-cost">—</strong>
+            </div>
+            <dl class="cost-lines" id="cost-lines">
+              <div><dt>Compute</dt><dd>—</dd></div>
+              <div><dt>Storage</dt><dd>—</dd></div>
+              <div class="discount-line"><dt>Volume + term discount</dt><dd>—</dd></div>
+            </dl>
+          </section>
+        </div>
+
+        <section class="proof-card evidence-card">
+          <div class="card-title-row">
+            <div>
+              <p class="card-kicker">Exact-input composition</p>
+              <h3>Evidence dependency graph</h3>
+            </div>
+            <div class="legend" aria-label="Evidence status legend">
+              <span><i class="legend-dot reused"></i>reused</span>
+              <span><i class="legend-dot satisfied"></i>new</span>
+              <span><i class="legend-dot stale"></i>stale</span>
+            </div>
+          </div>
+          <div class="evidence-flow" id="evidence-flow">
+            <div class="empty-state">The graph will show exactly which evidence survives each amendment.</div>
+          </div>
+        </section>
+
+        <section class="proof-card comparison-card">
+          <div class="card-title-row">
+            <div>
+              <p class="card-kicker">Same snapshot, four contracts</p>
+              <h3>Validation and construction lanes</h3>
+            </div>
+          </div>
+          <div class="comparison-grid" id="comparison-grid">
+            <article class="comparison-lane"><span>Schema</span><strong>Waiting</strong><p>Shape and local bounds</p></article>
+            <article class="comparison-lane"><span>Procedural</span><strong>Waiting</strong><p>Generator + validator</p></article>
+            <article class="comparison-lane"><span>OPA / Rego</span><strong>Waiting</strong><p>Policy decision</p></article>
+            <article class="comparison-lane featured"><span>Dependent F*</span><strong>Waiting</strong><p>Constructible authority</p></article>
+          </div>
+        </section>
+
+        <details class="audit-panel">
+          <summary>Inspect proof and policy audit</summary>
+          <div class="audit-tabs" role="tablist" aria-label="Audit artifacts">
+            <button class="audit-tab active" type="button" data-audit="fstar">Generated F*</button>
+            <button class="audit-tab" type="button" data-audit="checker">Checker</button>
+            <button class="audit-tab" type="button" data-audit="opa">OPA decision</button>
+            <button class="audit-tab" type="button" data-audit="snapshot">Canonical snapshot</button>
+          </div>
+          <pre class="audit-output" id="audit-output">No audit artifact yet.</pre>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <script src="/purchase/app.js"></script>
+</body>
+</html>

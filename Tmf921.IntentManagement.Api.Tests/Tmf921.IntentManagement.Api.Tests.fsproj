@@ -11,6 +11,7 @@
     <Compile Include="ScenarioRegressionTests.fs" />
     <Compile Include="IntentCreatePathTests.fs" />
     <Compile Include="BenchmarkRunnerTests.fs" />
+    <Compile Include="PurchasingTests.fs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -10,5 +10,6 @@ services:
     ports:
       - "8080:8080"
     environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in .env or the shell before running docker compose up}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       IntentLlm__Model: ${INTENT_LLM_MODEL:-gpt-5.4}
+      OPA_EXE: /opt/opa/opa

@@ -167,6 +167,19 @@ module Program =
             |> ignore
             builder.Services.AddSingleton<IIntentStore, IntentStore>() |> ignore
             builder.Services.AddSingleton<ShellStore>() |> ignore
+            builder.Services.AddSingleton<IPurchasingClock, SystemPurchasingClock>() |> ignore
+            builder.Services
+                .AddSingleton<IPurchasingEventParser>(fun _ ->
+                    PurchasingEventParser(
+                        createChatClient intentLlmOptions.Model openAiApiKey,
+                        intentLlmOptions.Model,
+                        intentLlmOptions.TimeoutSeconds
+                    )
+                    :> IPurchasingEventParser)
+            |> ignore
+            builder.Services.AddSingleton<IPurchasingPolicyEvaluator, OpaPurchasingPolicyEvaluator>() |> ignore
+            builder.Services.AddSingleton<IPurchasingProofChecker, FStarPurchasingProofChecker>() |> ignore
+            builder.Services.AddSingleton<IPurchasingSessionStore, PurchasingSessionStore>() |> ignore
             builder.Services.AddEndpointsApiExplorer() |> ignore
 
             let app = builder.Build()
@@ -193,7 +206,7 @@ module Program =
             app.UseAuthorization() |> ignore
             app.MapControllers() |> ignore
 
-            app.MapGet(AppPaths.Root, Func<string>(fun () -> "TMF921 Intent Management shell API")) |> ignore
+            app.MapGet(AppPaths.Root, Func<IResult>(fun () -> Results.Redirect("/index.html", false))) |> ignore
             app.MapGet(AppPaths.Health, Func<obj>(fun () -> {| status = "ok"; api = "TMF921"; version = "v5"; mode = "shell" |})) |> ignore
 
             app.Run()

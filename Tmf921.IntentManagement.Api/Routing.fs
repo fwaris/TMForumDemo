@@ -27,6 +27,9 @@ module ApiRouteSegments =
     [<Literal>]
     let Demo = "demo"
 
+    [<Literal>]
+    let Purchasing = "purchasing"
+
 [<RequireQualifiedAccess>]
 module ApiRouteTemplates =
     [<Literal>]
@@ -46,6 +49,9 @@ module ApiRouteTemplates =
 
     [<Literal>]
     let DemoCollection = "tmf-api/intentManagement/v5/demo"
+
+    [<Literal>]
+    let PurchasingSessionCollection = "api/purchasing/v1/sessions"
 
 [<RequireQualifiedAccess>]
 module ApiRouteNames =

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:proof-checked-business:purchasing-snapshot",
+  "title": "Canonical cloud purchase snapshot",
+  "type": "object",
+  "required": ["request", "inventory", "allocation", "quote", "evidence", "evaluatedAt"],
+  "properties": {
+    "evaluatedAt": { "type": "string", "format": "date-time" },
+    "request": {
+      "type": "object",
+      "required": ["assetSku", "quantity", "months", "region", "workload", "profile", "costCenter"],
+      "properties": {
+        "assetSku": { "type": "string", "minLength": 1 },
+        "quantity": { "type": "integer", "minimum": 1 },
+        "months": { "type": "integer", "minimum": 1 },
+        "region": { "type": "string", "minLength": 1 },
+        "workload": { "type": "string", "minLength": 1 },
+        "profile": { "enum": ["standard", "regulated"] },
+        "costCenter": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "inventory": {
+      "type": "object",
+      "required": ["id", "version", "region", "zones"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "zones": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["name", "capacity", "pricePerGpuMonthCents", "permitted"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "capacity": { "type": "integer", "minimum": 0 },
+              "pricePerGpuMonthCents": { "type": "integer", "minimum": 0 },
+              "permitted": { "type": "boolean" }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "allocation": {
+      "type": "object",
+      "required": ["id", "zoneA", "zoneB", "zoneC", "monthlyComputeCostCents", "feasible", "optimal"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "zoneA": { "type": "integer", "minimum": 0 },
+        "zoneB": { "type": "integer", "minimum": 0 },
+        "zoneC": { "type": "integer", "minimum": 0 },
+        "monthlyComputeCostCents": { "type": "integer", "minimum": 0 },
+        "feasible": { "type": "boolean" },
+        "optimal": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "quote": {
+      "type": "object",
+      "required": ["id", "vendor", "computeTermCostCents", "storageTermCostCents", "discountCents", "totalCents", "discountBasisPoints"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "vendor": { "type": "string", "minLength": 1 },
+        "storageTbPerGpu": { "type": "integer", "minimum": 0 },
+        "storagePriceCentsPerTbMonth": { "type": "integer", "minimum": 0 },
+        "computeTermCostCents": { "type": "integer", "minimum": 0 },
+        "storageTermCostCents": { "type": "integer", "minimum": 0 },
+        "discountCents": { "type": "integer", "minimum": 0 },
+        "totalCents": { "type": "integer", "minimum": 0 },
+        "discountBasisPoints": { "type": "integer", "minimum": 0, "maximum": 10000 }
+      },
+      "additionalProperties": true
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["budget", "security", "approval"],
+      "properties": {
+        "budget": { "type": ["object", "null"] },
+        "security": { "type": ["object", "null"] },
+        "approval": { "type": ["object", "null"] },
+        "residency": { "type": ["object", "null"] }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

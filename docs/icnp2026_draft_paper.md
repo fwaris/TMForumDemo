@@ -1,120 +1,214 @@
-# Proof-Oriented Validation of LLM-Generated Intents for Autonomous Networks
-
-**Authors:** Faisal Waris et al.  
-**Target venue:** IEEE ICNP 2026  
-**Status:** Working draft in Markdown for later conversion to IEEE format
+# Proof-Checked Business Conversations: Verified Cloud Allocation and Composable Intent Admission
 
 ## Abstract
-<!-- LLM: Don't modify abstract -->
 
-Natural language (NL) intents will be increasingly the control mechanism of 5G/6G autonomous telecom networks. 
-
-Example intent: "Provide an ultra-reliable low-latency 5G service for telemedicine and critical care operations at Mayo Clinic on an ongoing basis. Support up to 80 critical devices and 200 auxiliary endpoints. Maintain end-to-end latency below 10 ms ...".
-
-This shift creates a safety and reliability problem: natural-language or weakly structured intents are attractive at the management plane, but they can be ambiguous, under-specified, and may not validate against additional provider-specific operational constraints. 
-
-This paper presents a prototype, high-assurance, intent-admission shell for autonomous networks built around the TM Forum TMF921 Intent Management API. TM921 serves as 'front door' for NL intents and as such imposes the minimal semantic requirements via the TR292 OWL ontology. However any specific telecom provider implementation of TMF921 will have additional requirements that are not covered by TR292.
-
-This paper shows how NL intents may be trusted -- with almost provably-correct levels of assurance -- using formal verification systems rooted in dependently-typed languages. First (offline) the TR292 ontology is converted to the equivalent dependent types of the F* language. These serve as propositions against which incoming intents may be checked. Then (online) received natural-language intents are translated by a Large Language Model (LLM) to F* code that is validated (type-checked) against the TR292 dependent types, by the F* proof checker. Only validated intents are admitted.
-
-Further, since TMF921 structure-imposition is necessarily generic, we demo provider-specific intent validation as further refinements of the TR292 types. 
-
-It is observed that valid intents are translated and validated with high reliability. Specifically, the LLM (GPT-5.4) produces correct F* code in approximately 99% of cases on the first attempt, and achieves 100% correctness with a single retry. These results suggest that the apparent non-determinism of natural language and LLM-generated outputs can be effectively mitigated through dependent-type–based validation.
-
-
+Conversational business systems increasingly turn natural-language goals into artifacts that allocate money and infrastructure. Validation of the final record is insufficient when its authority depends on a computed plan and on evidence collected across revisions. We present an executable cloud-purchasing protocol in which F* dependent types connect a request, an inventory snapshot, a cost-minimal multi-zone GPU allocation, an allocation-derived quote, and budget, security, approval, and residency attestations. The bounded allocator returns a plan whose type proves capacity, redundancy, concentration, regional, and minimal-cost properties. Later witnesses are indexed by exactly the facts they certify, so an amendment invalidates only affected evidence and stale evidence cannot compose into an issuable order. A guided chat demonstrates an 80-GPU purchase, a 100-GPU amendment, and a regulated-workload extension. We compare the same canonical snapshots with JSON Schema, procedural F#, and OPA/Rego. These baselines may express or recompute the same predicates; the distinction is that dependent types place the computation, its certificate, and the consumer's authority in one checked interface. We then show TMF921 intent admission as a second-domain instantiation of the same composition pattern. The result is a precise trust boundary around non-deterministic conversation without treating the language model as a business authority.
 
 ## 1. Introduction
 
-Autonomous networks are a particularly demanding instance of a broader systems problem: humans and software agents can easily generate natural language requests, but fluent output is not the same as safe or correct output. Similar boundary problems already appear in configuration validation [R13](#ref-ciri), natural-language firewall configuration [R10](#ref-firewall-nl), and production multi-agent network management [R14](#ref-confucius). Recent agent-security work argues that systems should apply defense-in-depth and complete mediation rather than treat model outputs as trustworthy by default [R12](#ref-security-principles). In network control workflows, where accepted requests can eventually influence provisioning, routing, or remediation, that concern becomes operationally acute.
+Natural language is becoming an operational interface. An employee asks for cloud capacity, an agent revises a quote, or a network operator submits a service intent. The conversation may be flexible, but the resulting authority must not be: a purchase order should identify an allocation that fits inventory, satisfies resilience policy, is priced exactly, and carries evidence tied to the same business facts.
 
-At this boundary, two distinct sources of non-determinism must be controlled. The first is the natural-language request itself - the same meaning can be conveyed in different surface forms. The second is the LLM-generated artifact used to interpret that request, whose output may vary across runs even when the intended meaning is unchanged. Proof-checked output validation counters both by accepting only interpretations that can be turned into the required machine-checkable artifact.
+This is more than static record validation. A request for 80 H100 GPUs must first be allocated across availability zones. Counts must sum to 80, remain within a particular inventory snapshot, put 20–50% of the request in each of three zones, and minimize cost. Pricing must be derived from that exact allocation. A later quantity amendment must invalidate the old quote and price-dependent approvals, while a workload-only amendment should preserve commercial evidence and replace security evidence.
 
-Two problems arise immediately: some requests sound reasonable but are not valid intents because they omit measurable targets, time windows, service classes, or reporting conditions; others are well formed yet still inadmissible because they violate provider-specific constraints. This is especially important in autonomous networks, where software agents may submit intents on behalf of NOCs, orchestration systems, and vertical applications. The admission layer must therefore do more than parse an utterance: it must classify the input source, determine whether the request is specific enough to act on, normalize it into a typed machine representation, and surface proof-relevant constraints before provisioning decisions are made.
+JSON Schema can describe structure and local bounds. Procedural code and OPA/Rego can compute plans and evaluate all of the same current-state predicates. The claim is therefore not computational exclusivity. It is that dependent types make the computed result, its exact inputs, its proof, later evidence, and the consumer's authority one checked interface. A conventional solution can emulate this by adding immutable identifiers, certificates, sealed result types, and restricted consumers; those mechanisms reconstruct the relevant typed boundary.
 
-This paper describes a prototype shell around the TM Forum [R15](#ref-tmforum-site) TMF921 Intent Management API [R16](#ref-tmf921-api-page) that addresses this admission problem. The shell is implemented in F# as an API-facing mediation layer [R6](#ref-fsharp) and uses the TMF921/TIO stack as a standards-aligned admissibility contract rather than merely a wire format [R1](#ref-tmf921) [R2](#ref-tr292-tio). Offline, a selected subset of the TM Forum intent ontology is projected into F* dependent types [R2](#ref-tr292-tio) [R3](#ref-tr290a) [R4](#ref-tr292d) [R7](#ref-fstar-site) [R8](#ref-fstar-popl); online, incoming requests at the TM921 boundary are normalized and, for the natural-language path, translated by an LLM into F* artifacts that must type-check against that ontology-derived layer before admission. Around that checked path, the system emits a canonical intent intermediate representation, normalized JSON-LD, generated F* modules, checker diagnostics, and hashes for traceability. For the current network case study, the shell also compares those typed checks against a repo-local JSON Schema baseline so that the value of proof-oriented validation is visible rather than assumed.
+The contributions are:
 
-Our argument is not that formal methods alone solve autonomous-network safety, nor that natural-language interfaces should be avoided. Instead, we argue for a narrow and practical claim: the boundary between LLM generation and provider execution is the right place to combine standards-aligned API handling, semantic normalization, and machine-checked admissibility tests. Autonomous networking is the motivating domain here, but the pattern applies more generally wherever model-generated artifacts must be highly trusted before they can allocate resources, change policy, or trigger control-plane actions.
+1. An executable cloud-purchasing showcase centered on verified allocation and allocation-derived TCO.
+2. A compositional evidence model whose indices both prevent stale evidence and make safe reuse explicit.
+3. A fair comparison with JSON Schema, procedural F#, and OPA/Rego that separates predicate expressiveness from construction and consumption guarantees.
+4. TMF921 intent admission as a second-domain instantiation of the same pattern.
 
-### Contributions
+## 2. Running Case: A Computational Purchase
 
-This paper makes four contributions:
+The purchase uses synthetic vendor “Nimbus Compute.” Approval policy requires Manager authority through $100,000, Director plus Finance through $900,000, and VP plus Finance above $900,000. The synthetic inventory is:
 
-1. It frames proof-oriented validation as an admission-layer pattern for high-trust LLM outputs and instantiates that pattern at the TMF921 boundary [R1](#ref-tmf921) [R2](#ref-tr292-tio).
-2. It projects a selected TIO subset into F* dependent types, yielding machine-checkable predicates over candidate intents [R2](#ref-tr292-tio) [R3](#ref-tr290a) [R4](#ref-tr292d) [R7](#ref-fstar-site) [R8](#ref-fstar-popl).
-3. It separates general intent validity from provider-specific admissibility, allowing failures such as under-specification, infeasible requests, and policy violations to be localized.
-4. It demonstrates the pattern in a network case study and compares it with a schema-only baseline.
+| Zone | H100 capacity | Price/GPU-month |
+|---|---:|---:|
+| <code>us-east-1a</code> | 40 | $920 |
+| <code>us-east-1b</code> | 50 | $900 |
+| <code>us-east-1c</code> | 30 | $880 |
 
-## 2. Motivation and Problem Statement
+For requested quantity <code>N</code>, allocation <code>x = (xa, xb, xc)</code> is feasible exactly when:
 
-In autonomous-network operations, as in other agent-driven interfaces, readable requests are not automatically safe requests. A natural-language submission may be ambiguous or incomplete; a well-formed submission may still violate provider policy. We therefore study the following problem:
+- <code>xa + xb + xc = N</code>;
+- every count is positive and no larger than that snapshot's zone capacity;
+- <code>5 × xz >= N</code> and <code>2 × xz <= N</code> for every zone, giving 20% minimum and 50% maximum concentration; and
+- every selected zone is in the approved region.
 
-**Intent admission problem.** Given a TMF921 intent submission whose expression may be structured, weakly structured, or natural language, determine whether it can be normalized into a sufficiently specific and policy-compliant representation for execution. If yes, emit the normalized representation together with proof-relevant evidence; if no, reject it with diagnostics.
+The allocator minimizes <code>Σ(xz × zonePricez)</code> over all feasible plans.
 
-The objective is safe admissibility rather than parsing accuracy. Although we instantiate the problem with TMF921 intents, the same structure appears whenever an LLM-generated artifact must be checked for specificity, measurability, and policy compliance before action [R10](#ref-firewall-nl) [R13](#ref-ciri) [R14](#ref-confucius).
+For term <code>m</code>, the exact quote is:
 
-## 3. System Overview
+~~~text
+compute term cost C = m × Σ(xz × zonePricez)
+storage term cost S = m × N × $10
+discount D = floor(1,000 × C / 10,000)
+             when N >= 50 and m >= 12; otherwise 0
+term TCO T = C + S − D
+~~~
 
-The architecture has two stages. Offline, a selected subset of the TM Forum intent ontology is projected into F* modules that define the standards-aligned baseline used by the checker [R2](#ref-tr292-tio) [R3](#ref-tr290a) [R4](#ref-tr292d) [R7](#ref-fstar-site) [R8](#ref-fstar-popl). Online, the TM921 expression field is treated as an admission boundary: inputs are classified, normalized into a canonical IR, translated into F* artifacts when needed, and admitted only if both standards-aligned and provider-specific predicates hold. Accepted requests are emitted as normalized JSON-LD [R1](#ref-tmf921) [R9](#ref-jsonld) and accompanied by diagnostics and hashes for traceability.
+Money is integer cents, rates are basis points, and rounding is floor-to-cent.
 
-The prototype is intentionally conservative. It focuses on the admission boundary rather than full TMF921 coverage or arbitrary LLM-based execution. The same structure can be reused in other high-trust domains by replacing the ontology subset and refinement predicates.
+### 2.1 Three-act guided conversation
 
-## 4. Admission Boundary and Validation
+**Act I — initial request.** The buyer requests 80 H100 GPUs for 12 months in <code>us-east-1</code>, charged to <code>AI-42</code>, for a confidential workload. The verified optimum is <code>(16, 34, 30)</code>. Compute term cost is $860,640; storage is $9,600; discount is $86,064; and TCO is $784,176. A synthetic $800,000 reservation, security clearance, and Director plus Finance approvals construct <code>PurchaseOrderReady(q1)</code>. The bot still waits for explicit confirmation.
 
-The TM921 shell treats every submission as a candidate intent rather than executable authority. Inputs are classified as canonical, normalizable, natural language, or ambiguous; admitted inputs are lowered into a canonical IR that records proof-relevant fields and source provenance. This typed interposition is aligned with prior work on typed IRs and safety gates for LLM-assisted systems [R10](#ref-firewall-nl) [R11](#ref-mtp) [R13](#ref-ciri), and operationalizes complete mediation at the intent boundary [R12](#ref-security-principles).
+**Act II — quantity amendment.** The buyer changes the quantity to 100. The verified optimum becomes <code>(20, 50, 30)</code>. Compute term cost is $1,077,600; storage is $12,000; discount is $107,760; and TCO is $981,840. Security is reusable because vendor, region, and workload are unchanged. The old allocation, quote, budget, and approvals are indexed by the previous inputs and cannot compose with this revision. A $1,000,000 reservation and VP plus Finance approvals complete <code>PurchaseOrderReady(q2)</code>.
 
-Figure 1 shows the compact TR290A/TR292D fragment used by the case study. The projection preserves only the subset needed at the admission boundary: intent structure, targets, expectations, and measurable quantities [R3](#ref-tr290a) [R4](#ref-tr292d). Provider constraints are then layered on top of that standards-aligned core, consistent with TIO's modular model [R2](#ref-tr292-tio) [R5](#ref-tr292i).
+**Act III — regulated extension.** The buyer reclassifies the unchanged purchase as regulated US healthcare data. Allocation, quote, budget, and approvals remain reusable. Security must be refreshed for the new workload, and the regulated profile introduces an independent residency witness. Allocation, pricing, budget, and approval modules are unchanged. Final confirmation atomically consumes the reservation and emits the issued order.
 
-![Compact TR290A/TR292D OWL fragment used by the case study.](figures/tr290a_tr292d_fragment.svg)
+An inventory-change scenario additionally demonstrates that a plan for <code>inv1</code> cannot be used as an allocation for <code>inv2</code>, even when requested quantity is unchanged.
 
-*Figure 1. Simplified class-level fragment used by the case study; adapted from `TR290A` Sections 2, 4, 5, 8, and 9 [R3](#ref-tr290a) and `TR292D` Sections 2 and 5 [R4](#ref-tr292d). TM921 provides the expression envelope used to carry this ontology content over the API [R1](#ref-tmf921).*
+## 3. Verified Allocation and Pricing
 
-The admission model has two gates. The first asks whether the request is specific enough to count as an actionable intent at all: it must contain the proof-relevant structure, measurable quantities, and temporal context required by the selected TR290A/TR292D subset [R3](#ref-tr290a) [R4](#ref-tr292d). The second applies provider-specific refinements such as capacity, latency, reporting, and traffic-protection constraints [R2](#ref-tr292-tio) [R5](#ref-tr292i). This separation matters because it distinguishes requests that are not real intents from requests that are real intents but unsafe to enact.
+The bounded F* allocator enumerates zone A and B counts, derives zone C, retains feasible plans, and selects the minimum using a deterministic tie-break.
 
-Acceptance is therefore stronger than successful parsing. A request is admitted only if the corresponding typed artifact can be constructed. The shell also retains sidecar evidence, including the canonical IR, normalized JSON-LD, generated F* modules, and checker diagnostics, so that acceptance and rejection remain auditable [R12](#ref-security-principles) [R13](#ref-ciri) [R14](#ref-confucius).
+~~~fstar
+type optimal_allocation
+  (n:commercial_need)
+  (inv:inventory_snapshot) =
+  a:allocation n inv {
+    forall (a':allocation n inv).
+      monthly_compute_cost inv a <=
+      monthly_compute_cost inv a'
+  }
 
-## 5. Prototype and Case Study
+type allocation_search_result
+  (n:commercial_need)
+  (inv:inventory_snapshot) =
+  r:option (optimal_allocation n inv) {
+    match r with
+    | None -> forall (_:allocation n inv). False
+    | Some _ -> True
+  }
 
-The prototype is implemented as an F# ASP.NET Core service [R6](#ref-fsharp) with F* models for checked scenarios [R7](#ref-fstar-site) [R8](#ref-fstar-popl). The current case study uses live-broadcast service requests and compares two validation lanes over the same normalized object: a JSON Schema baseline and the proof-oriented F* lane.
+val allocate :
+  n:commercial_need ->
+  inv:inventory_snapshot ->
+  Tot (allocation_search_result n inv)
+~~~
 
-The scenario family includes one success path, several provider-side failures such as invalid window, excessive capacity, unrealistic latency, and policy violations, a profile-sensitive acceptance/rejection pair, and an under-specified request. Across these cases, the proof-oriented lane rejects requests that remain schema-valid and localizes the first failed witness. The study is illustrative rather than a large-scale benchmark, but it shows the value of treating LLM output as a candidate artifact that must cross a machine-checked admission boundary.
+The search is intentionally small and transparent. Completeness is established over finite capacity bounds. Every <code>Some a</code> carries feasibility and minimality evidence. A separate brute-force oracle is used only for differential testing.
 
-## 6. Discussion
+The named refinement <code>optimal_allocation n inv</code> is the feasible, globally minimal value returned by <code>allocate</code>. The quote depends on the precise need, inventory, and optimal allocation:
 
-The main systems point is simple: LLM output should be treated as a candidate intent, not as executable authority. In autonomous networks, this provides a bounded-autonomy control point before provisioning or remediation. More broadly, it is one practical way to enforce defense-in-depth and complete mediation for high-trust agent outputs [R12](#ref-security-principles).
+~~~fstar
+type checked_quote
+  (n:commercial_need)
+  (inv:inventory_snapshot)
+  (a:optimal_allocation n inv) =
+  q:quote_data {
+    q.compute_term_cents = compute_term_cost n inv a /\
+    q.storage_term_cents = storage_term_cost n /\
+    q.discount_cents = discount_amount n inv a /\
+    q.total_term_cents = total_term_cost n inv a
+  }
+~~~
 
-TMF921 and TIO make the network instantiation concrete because they provide a standards-aligned API and semantic baseline [R1](#ref-tmf921) [R2](#ref-tr292-tio). But the pattern does not depend on telecom specifics. Any domain with a typed admissibility model and local refinement predicates can apply the same structure [R10](#ref-firewall-nl) [R13](#ref-ciri) [R14](#ref-confucius).
+A forged total cannot inhabit the quote type used by the next stage. A quote for another request, allocation, or inventory has a different type.
 
-## 7. Limitations and Future Work
+## 4. Composable Evidence and Issuance
 
-The current evidence is architectural rather than broad empirical. The natural-language handling is narrow, the provider model is simplified, and the evaluation covers a single scenario family. The next steps are to broaden the scenario set, connect admission checks to dynamic state, and compare proof-oriented admission more systematically against lighter-weight baselines.
+Evidence depends only on relevant projections:
 
-## 8. Related Work
+- <code>commercial_need</code>: SKU, region, quantity, and term;
+- <code>purchase_context</code>: commercial need, cost center, and workload;
+- <code>budget_reservation cost_center quote</code>;
+- <code>security_clearance vendor region workload</code>;
+- <code>approval cost_center quote</code>; and
+- <code>residency_clearance allocated_zones workload</code>.
 
-Prior work already points toward validated intermediate artifacts for LLM-assisted systems. Ciri studies output checking for configuration validation [R13](#ref-ciri), while Taghiyev and Aslanbayli use natural language only to produce a typed IR for firewall rules [R10](#ref-firewall-nl). Meaning-Typed Programming similarly argues for semantically structured intermediate representations in LLM-integrated applications [R11](#ref-mtp). Our work follows the same direction, but emphasizes proof-oriented admissibility at the execution boundary.
+The standard profile needs no residency witness; the regulated profile does. The pure authority boundary is:
 
-On the safety side, Zhang et al. argue that LLM agents should adopt classic security principles such as defense-in-depth and complete mediation [R12](#ref-security-principles). In networking, the Confucius framework shows that multi-agent systems already rely on validation layers and existing tooling to reduce regressions [R14](#ref-confucius). Our contribution is complementary: we focus on the earlier boundary where candidate requests first become eligible for authoritative handling.
+~~~fstar
+val compose_ready :
+  p:purchase_profile ->
+  r:purchase_context ->
+  inv:inventory_snapshot ->
+  a:optimal_allocation r.commercial inv ->
+  q:checked_quote r.commercial inv a ->
+  e:purchase_evidence p r inv a q ->
+  Tot (purchase_order_ready p r inv a q)
+~~~
+
+This yields selective invalidation:
+
+| Revision | Allocation | Quote | Budget | Approval | Security | Residency |
+|---|---|---|---|---|---|---|
+| 80 GPUs, confidential | new | new | new | new | new | not required |
+| 100 GPUs, confidential | replace | replace | replace | replace | reuse | not required |
+| 100 GPUs, regulated | reuse | reuse | reuse | reuse | replace | newly required |
+| same need, new inventory | replace | replace | replace | replace | reuse | profile-dependent |
+
+The runtime seals a checked term as opaque <code>CheckedPurchaseOrderReady</code>. Only this type is accepted by commit. Commit rechecks dynamic expiry, atomically consumes the named mock reservation, and emits <code>IssuedPurchaseOrder</code>; concurrent or repeated consumption cannot issue twice.
+
+The serialized order retains request, inventory, allocation, and quote digests; attestation identifiers; checker and policy versions; and hashes of the F* model, generated F* module, OPA policy, and JSON Schema. A chat statement such as “Alice approves” remains an untrusted claim. Only the approval adapter can return the required indexed witness.
+
+## 5. Prototype and Comparison
+
+The F#/ASP.NET Core service exposes session create, read, message, and delete operations under <code>/api/purchasing/v1/sessions</code>. An immutable session view contains request and inventory revisions, allocation, itemized TCO, the evidence graph, all lane outcomes, next obligation, generated artifacts and hashes, and an optional issued order.
+
+The <code>/purchase/</code> interface combines transcript, inventory/allocation bars, constraint status, TCO, and evidence reuse/invalidation. The guided path is deterministic and works without an API key. Optional free-form text is parsed into <code>PurchaseEvent</code>; the LLM neither allocates resources nor creates attestations.
+
+The same canonical snapshot enters four lanes:
+
+1. JSON Schema Draft 2020-12 checks representable shape and local constraints.
+2. Procedural F# independently allocates and returns post-hoc violations.
+3. Pinned OPA/Rego v1.17.0 enumerates feasible plans, checks minimality, recomputes TCO, and evaluates evidence policy.
+4. F* constructs the allocation, quote, evidence bundle, and purchase-ready value.
+
+| Capability | JSON Schema | Procedural F# | OPA/Rego | F* dependent result |
+|---|---|---|---|---|
+| Shape/local bounds | native | native | native | native |
+| General allocation computation | no | native | native | native |
+| Feasibility/minimality decision | no | post-hoc | policy result | return-type proposition |
+| Exact input/result binding | application | application | application | type index |
+| Selective evidence reuse | application | application | application | dependency index |
+| Certified result required by consumer | application | opaque wrapper | opaque wrapper | function signature |
+
+Procedural and OPA lanes are expected to agree with F* whenever correctly rerun on the same snapshot. Only the F* lane authorizes demo commit; other lanes are observational baselines that reveal disagreement without expanding authority.
+
+## 6. TMF921 as a Second Instantiation
+
+The original repository case projects a selected TM Forum Intent Ontology fragment into F* and adds provider capacity, latency, reporting, and traffic-safety refinements. It remains operationally intact but now serves as transfer evidence:
+
+| Cloud purchasing | TMF921 intent admission |
+|---|---|
+| Need + inventory snapshot | Intent + ontology projection |
+| Verified allocation | Measurable intent witnesses |
+| Allocation-indexed quote | Profile-indexed provider evidence |
+| Business evidence bundle | Capacity/policy evidence bundle |
+| Purchase-ready authority | Admission token |
+
+Internally, the admission token is indexed by both provider profile and exact intent, and provider admission consumes an explicit evidence bundle. External TMF921 API contracts and existing scenarios remain unchanged.
+
+## 7. Evaluation Methodology
+
+No performance or reliability number is hand-entered. The scenario runner freezes tool versions, request/inventory hashes, module and policy hashes, outcomes, and raw timing samples into a reproducibility manifest. LLM parsing reliability is reported separately from admission soundness.
+
+- **RQ1 — Verified computation:** Does F* return a feasible minimum-cost plan exactly when one exists in the bounded domain?
+- **RQ2 — Cross-lane agreement:** Do procedural, OPA, and F* agree on feasibility, optimality, TCO, and admission?
+- **RQ3 — Revision safety:** Which witnesses survive quantity, inventory, vendor, region, cost-center, and workload changes?
+- **RQ4 — Extension:** Can residency be added without edits to allocation, pricing, budget, and approval modules?
+- **RQ5 — Feasibility:** What are median and p95 allocator, OPA, checker, and guided-turn latencies?
+
+RQ1 enumerates quantities and inventory snapshots and compares every result to an independent bounded oracle. It includes exact assertions for <code>(16,34,30)</code>/$784,176 and <code>(20,50,30)</code>/$981,840. RQ2 includes wrong totals, capacity overflow, concentration violations, nonminimal plans, discount defects, insufficient or expired budget, unsafe vendor or region, missing encryption, insufficient approval authority, and stale or missing residency evidence. RQ3–RQ4 use compile-positive and intentionally compile-negative F* fixtures. Runtime tests cover attestation expiry, single-use reservation consumption, and concurrent commit.
+
+## 8. Discussion and Limitations
+
+Dependent types do not uniquely enable optimization or policy evaluation. Their advantage here is to make the computed result and proof relevant to the type of every consumer, closing the gap between “a validator approved something” and “this operation consumes exactly what was approved.”
+
+The proof establishes consistency and legal composition of accepted facts, not external truth. Inventory, catalog, budget, security, approval, and residency adapters; clock snapshot; checker bridge; host sealing code; and atomic reservation store are trusted. Conversation alone cannot mint authoritative evidence.
+
+Exhaustive search is suitable for this three-zone benchmark, not production-scale placement. A scalable optimizer can preserve the interface by returning a certificate checked before construction. OPA enumeration is likewise a comparison workload rather than a general optimizer recommendation.
+
+All cloud facts and attestations are synthetic; no real purchase occurs. Policy changes require rechecking, and commit must handle dynamic expiry and single-use state. Full TIO coverage and production attestation infrastructure remain outside scope.
 
 ## 9. Conclusion
 
-This paper argues that the admission boundary is the right place to enforce high assurance over LLM-generated intents. In the TMF921 case study, natural-language or weakly structured requests are treated as candidate intents, normalized into a canonical IR, and admitted only when the corresponding F* artifacts satisfy standards-aligned and provider-specific predicates.
-
-The broader lesson is that highly trusted AI outputs should not be trusted because they are fluent. They should be trusted only after they cross a machine-checked admission boundary that makes their semantics explicit, their constraints auditable, and their right to trigger downstream action conditional on proof-oriented validation.
+Cloud purchasing demonstrates why business validity is more than a rules checklist. It depends on a computed allocation, pricing derived from that exact computation, and independently sourced evidence that remains bound to an evolving request. The F* model returns allocation with feasibility and minimality evidence, indexes later witnesses by their subjects, and grants issuance authority only through a purchase-ready dependent value. Schema, procedural, and OPA implementations may reproduce the same current-state outcome; dependent types make computation, evidence, and mandatory consumption one native, compositional interface. TMF921 shows that the pattern transfers to standards-based intent admission.
 
 ## References
 
-1. <a id="ref-tmf921"></a>TM Forum, *TMF921 Intent Management API v5.0.0 Specification*, 2024. Local copy: [TMF921_Intent_Management_v5.0.0_specification.pdf](/Users/Faisal.Waris1/repos/TMForumDemo/TM921/TMF921_Intent_Management_v5.0.0_specification.pdf)
-2. <a id="ref-tr292-tio"></a>TM Forum, *TR292 TM Forum Intent Ontology (TIO) v3.6.0*, 2024. Local copy: [TR292_TMForum_Intent_Ontology_TIO_v3.6.0.pdf](/Users/Faisal.Waris1/repos/TMForumDemo/IntentOntology/TR292_TMForum_Intent_Ontology_TIO_v3.6.0.pdf)
-3. <a id="ref-tr290a"></a>TM Forum, *TR290A Intent Common Model Part 1: Intent Expression v3.6.0*, 2024. Local copy: [TR290A_Intent_Common_Model_Intent_Expression_v3.6.0.pdf](/Users/Faisal.Waris1/repos/TMForumDemo/IntentOntology/TR290A_Intent_Common_Model_Intent_Expression_v3.6.0.pdf)
-4. <a id="ref-tr292d"></a>TM Forum, *TR292D Quantity Ontology v3.6.0*, 2024. Local copy: [TR292D_Quantity_Ontology_v3.6.0.pdf](/Users/Faisal.Waris1/repos/TMForumDemo/IntentOntology/TR292D_Quantity_Ontology_v3.6.0.pdf)
-5. <a id="ref-tr292i"></a>TM Forum, *TR292I Security Ontology v3.8.0*, 2026. Local copy: [TR292I_Security_Ontology_v3.8.0.pdf](/Users/Faisal.Waris1/repos/TMForumDemo/IntentOntology/TR292I_Security_Ontology_v3.8.0.pdf)
-6. <a id="ref-fsharp"></a>Microsoft, *What is F#?*, Microsoft Learn. [https://learn.microsoft.com/en-us/dotnet/fsharp/what-is-fsharp](https://learn.microsoft.com/en-us/dotnet/fsharp/what-is-fsharp)
-7. <a id="ref-fstar-site"></a>The F* Project, *F\*: A Proof-Oriented Programming Language*. [https://fstar-lang.org/](https://fstar-lang.org/)
-8. <a id="ref-fstar-popl"></a>N. Swamy, C. Hriţcu, C. Keller, A. Rastogi, A. Delignat-Lavaud, S. Forest, K. Bhargavan, C. Fournet, P.-Y. Strub, M. Kohlweiss, J.-K. Zinzindohoué, and S. Zanella-Béguelin, *Dependent Types and Multi-monadic Effects in F\**,* in *Proceedings of POPL 2016*. [https://fstar-lang.org/papers/mumon/](https://fstar-lang.org/papers/mumon/)
-9. <a id="ref-jsonld"></a>G. Kellogg, P.-A. Champin, and D. Longley, *JSON-LD 1.1: A JSON-based Serialization for Linked Data*, W3C Recommendation, 16 July 2020. [https://www.w3.org/TR/json-ld11/](https://www.w3.org/TR/json-ld11/)
-10. <a id="ref-firewall-nl"></a>F. Taghiyev and A. Aslanbayli, *Natural Language Interface for Firewall Configuration*, arXiv:2512.10789, 2025. [https://arxiv.org/abs/2512.10789](https://arxiv.org/abs/2512.10789)
-11. <a id="ref-mtp"></a>J. Mars, Y. Kang, J. L. Dantanarayana, K. Sivasothynathan, C. Clarke, B. Li, K. Flautner, and L. Tang, *Meaning-Typed Programming: Language-level Abstractions and Runtime for GenAI Applications*, arXiv:2405.08965, 2024. [https://arxiv.org/abs/2405.08965](https://arxiv.org/abs/2405.08965)
-12. <a id="ref-security-principles"></a>K. Zhang, Z. Su, P.-Y. Chen, E. Bertino, X. Zhang, and N. Li, *LLM Agents Should Employ Security Principles*, arXiv:2505.24019, 2025. [https://arxiv.org/abs/2505.24019](https://arxiv.org/abs/2505.24019)
-13. <a id="ref-ciri"></a>X. Lian, Y. Chen, R. Cheng, J. Huang, P. Thakkar, M. Zhang, and T. Xu, *Configuration Validation with Large Language Models*, arXiv:2310.09690, 2023. [https://arxiv.org/abs/2310.09690](https://arxiv.org/abs/2310.09690)
-14. <a id="ref-confucius"></a>Z. Wang, S. Lin, G. Yan, S. Ghorbani, M. Yu, J. Zhou, N. Hu, L. Baruah, S. Peters, S. Kamath, J. Yang, and Y. Zhang, *Intent-Driven Network Management with Multi-Agent LLMs: The Confucius Framework*, in *Proceedings of ACM SIGCOMM 2025*. [https://doi.org/10.1145/3718958.3750537](https://doi.org/10.1145/3718958.3750537)
-15. <a id="ref-tmforum-site"></a>TM Forum, *TM Forum Home*. [https://www.tmforum.org/](https://www.tmforum.org/)
-16. <a id="ref-tmf921-api-page"></a>TM Forum, *Intent Management API TMF921-v5.0*. [https://www.tmforum.org/open-digital-architecture/open-apis/intent-management-api-TMF921/v5.0](https://www.tmforum.org/open-digital-architecture/open-apis/intent-management-api-TMF921/v5.0)
+The canonical bibliography is maintained in [icnp2026_submission.bib](icnp2026_submission/icnp2026_submission.bib). It includes primary sources for F*, Z3, JSON Schema Draft 2020-12, OPA/Rego and bundles, TMF921/TIO, proof-carrying code, and the related LLM validation systems cited by the LaTeX submission.

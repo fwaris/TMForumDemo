@@ -944,9 +944,10 @@ let policy_checked : policy_checked_intent selected_profile {intentBindingName} 
   mk_policy_checked selected_profile {intentBindingName}
 
 let provider_checked : provider_checked_intent selected_profile {intentBindingName} =
-  mk_provider_checked selected_profile {intentBindingName}
+  compose_provider_evidence selected_profile {intentBindingName} window_checked
+    profiled capacity_checked latency_checked load_latency_checked policy_checked
 
-let admission_token_for_demo : admission_token selected_profile =
+let admission_token_for_demo : admission_token selected_profile {intentBindingName} =
   issue_admission_token selected_profile {intentBindingName} provider_checked
 """
 

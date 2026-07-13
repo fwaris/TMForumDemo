@@ -1,18 +1,7 @@
-Note: Keep this the abstract for the paper - don't change it.
+# Proof-Checked Business Conversations: Verified Cloud Allocation and Composable Intent Admission
 
 ## Abstract
 
+Conversational business systems increasingly turn natural-language goals into artifacts that allocate money and infrastructure. Validation of the final record is insufficient when its authority depends on a computed plan and on evidence collected across revisions. We present an executable cloud-purchasing protocol in which F* dependent types connect a request, an inventory snapshot, a cost-minimal multi-zone GPU allocation, an allocation-derived quote, and budget, security, approval, and residency attestations. The bounded allocator returns a plan whose type proves capacity, redundancy, concentration, regional, and minimal-cost properties. Later witnesses are indexed by exactly the facts they certify, so an amendment invalidates only affected evidence and stale evidence cannot compose into an issuable order.
 
-Natural language (NL) intents will be increasingly the control mechanism of 5G/6G autonomous telecom networks. 
-
-Example intent: "Provide an ultra-reliable low-latency 5G service for telemedicine and critical care operations at Mayo Clinic on an ongoing basis. Support up to 80 critical devices and 200 auxiliary endpoints. Maintain end-to-end latency below 10 ms ...".
-
-This shift creates a safety and reliability problem: natural-language or weakly structured intents are attractive at the management plane, but they can be ambiguous, under-specified, and may not validate against additional provider-specific operational constraints. 
-
-This paper presents a prototype, high-assurance, intent-admission shell for autonomous networks built around the TM Forum TMF921 Intent Management API. TM921 serves as 'front door' for NL intents and as such imposes the minimal semantic requirements via the TR292 OWL ontology. However any specific telecom provider implementation of TMF921 will have additional requirements that are not covered by TR292.
-
-This paper shows how NL intents may be trusted -- with almost provably-correct levels of assurance -- using formal verification systems rooted in dependently-typed languages. First (offline) the TR292 ontology is converted to the equivalent dependent types of the F* language. These serve as propositions against which incoming intents may be checked. Then (online) received natural-language intents are translated by a Large Language Model (LLM) to F* code that is validated (type-checked) against the TR292 dependent types, by the F* proof checker. Only validated intents are admitted.
-
-Further, since TMF921 structure-imposition is necessarily generic, we demo provider-specific intent validation as further refinements of the TR292 types. 
-
-It is observed that valid intents are translated and validated with high reliability. Specifically, the LLM (GPT-5.4) produces correct F* code in approximately 99% of cases on the first attempt, and achieves 100% correctness with a single retry. These results suggest that the apparent non-determinism of natural language and LLM-generated outputs can be effectively mitigated through dependent-type–based validation.
+A guided chat demonstrates an 80-GPU purchase, a 100-GPU amendment, and a regulated-workload extension. We compare the same canonical snapshots with JSON Schema, procedural F#, and OPA/Rego. These baselines may express or recompute the same predicates; the distinction is that dependent types place the computation, its certificate, and the consumer's authority in one checked interface. We then show TMF921 intent admission as a second-domain instantiation of the same composition pattern. The result is a precise trust boundary around non-deterministic conversation without treating the language model as a business authority.

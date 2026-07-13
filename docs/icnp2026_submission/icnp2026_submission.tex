@@ -5,7 +5,7 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,fit}
 \usepackage{listings}
 \usepackage{url}
 \def\UrlBreaks{\do\/\do-}
@@ -23,655 +23,345 @@
   captionpos=b
 }
 
-\lstdefinestyle{prompt}{
-  basicstyle=\tiny\ttfamily,
-  breaklines=true,
-  columns=fullflexible,
-  frame=single,
-  keepspaces=true,
-  showstringspaces=false,
-  captionpos=b
-}
-
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
 \begin{document}
 
-\title{Typed Business Conversation Protocols for LLM-Mediated Intent Admission}
+\title{Proof-Checked Business Conversations:\\
+Verified Cloud Allocation and Composable Intent Admission}
 
 \author{\IEEEauthorblockN{Anonymous Authors}}
 
 \maketitle
 
 \begin{abstract}
-Business chatbots and software agents increasingly negotiate operational goals in natural language: buy capacity, approve a claim, request a managed service, or admit a telecom intent. Both sides of such a conversation may be non-deterministic. The requester may omit facts, rephrase requirements, or change terms; the bot or agent may normalize the request in different ways. The business system, however, needs a deterministic outcome: either a checked artifact that is safe to act on, or a precise reason why the goal cannot yet be admitted.
-
-This paper proposes \textit{typed business conversation protocols}: a way to model conversational business processes using dependent types. In this view, a business object is not merely a record validated after construction. It is a proof-bearing value whose type can encode computed relationships, admissible state transitions, protocol order, and compositional refinements. For example, a procurement bot can advance a cloud-capacity request from \texttt{DraftRequest} to \texttt{PurchaseOrderIssued} only after the quote, budget, security, and approval obligations have been satisfied. Computed constraints such as \texttt{total\_cost = unit\_price * quantity * months}, discount eligibility, and budget limits are part of the type-level admission contract.
-
-Large language models (LLMs) fit this architecture as generators of candidate business artifacts, not as authorities. The type checker mediates between conversational freedom and operational determinism: an LLM-generated artifact is admitted only if it inhabits the required business type. Otherwise the system rejects it or asks for the first missing obligation.
-
-We use the TM Forum TMF921 Intent Management API as an industrial proof point. TMF921 permits natural-language intent submission for autonomous networks. We project a selected TM Forum intent-ontology fragment into F* dependent types, add provider-specific refinements, and admit LLM-normalized intents only when the resulting artifacts pass the F* checker. The case study shows how business-level ontology concepts, computed quantities, provider policy, and protocol-like admission stages can be composed into a checked admission boundary.
-
-Preliminary evaluation of the natural-language path over ten admissible TMF921 expressions and 300 repeated trials shows that current LLMs can generate restricted F* artifacts reliably for this narrow benchmark. The broader contribution, however, is not a claim that LLMs are deterministic. It is that non-deterministic business conversations can be mediated into deterministic, type-checked business artifacts.
+Conversational business systems increasingly turn natural-language goals into artifacts that allocate money and infrastructure. Validation of the final record is insufficient when its authority depends on a computed plan and on evidence collected across revisions. We present an executable cloud-purchasing protocol in which F* dependent types connect a request, an inventory snapshot, a cost-minimal multi-zone GPU allocation, an allocation-derived quote, and budget, security, approval, and residency attestations. The bounded allocator returns a plan whose type proves capacity, redundancy, concentration, regional, and minimal-cost properties. Later witnesses are indexed by exactly the facts they certify, so an amendment invalidates only affected evidence and stale evidence cannot compose into an issuable order. A guided chat demonstrates an 80-GPU purchase, a 100-GPU amendment, and a regulated-workload extension. We compare the same canonical snapshots with JSON Schema, procedural F\#, and OPA/Rego. These baselines may express or recompute the same predicates; the distinction is that dependent types place the computation, its certificate, and the consumer's authority in one checked interface. We then show TMF921 intent admission as a second-domain instantiation of the same composition pattern. The result is a precise trust boundary around non-deterministic conversation without treating the language model as a business authority.
 \end{abstract}
 
 \begin{IEEEkeywords}
-business modeling, dependent types, large language models, intent management, autonomous networks
+business modeling, dependent types, verified computation, cloud purchasing, intent management
 \end{IEEEkeywords}
 
 \section{Introduction}
 
-Conversational business interfaces are becoming operational interfaces. A human employee asks a procurement bot for cloud capacity. A buyer agent and a seller agent negotiate service terms. A network operations agent asks for a managed 5G service. These interactions are attractive because natural language is flexible, but flexibility is not the same as admissibility. A fluent response may omit an approval, miscompute a discount, skip a security step, or produce a final artifact before the business protocol has reached a legal state.
+Natural language is becoming an operational interface. An employee asks for cloud capacity, an agent revises a quote, or a network operator submits a service intent. The conversation may be flexible, but the resulting authority must not be: a purchase order should identify an allocation that fits inventory, satisfies resilience policy, is priced exactly, and carries evidence tied to the same business facts.
 
-This creates a general admission problem for LLM-mediated business systems. The requesting agent, whether human or software, has an underlying goal. The bot's responsibility is to help reach that goal while preserving business validity. Both sides may be non-deterministic: the requester may phrase the same goal in many ways, and the LLM-backed bot may generate different candidate interpretations. The operational system still needs a deterministic outcome: a checked purchase order, contract, claim decision, network intent, or a diagnostic identifying the first missing obligation.
+This is more than static record validation. Consider purchasing 80 H100 GPUs across availability zones. Before checking budget or approval policy, the system must solve a constrained allocation problem. The selected counts must sum to 80, fit a particular inventory snapshot, place 20--50\% of the request in each of three zones, and minimize cost. Pricing must be derived from that exact plan. When the buyer changes the request to 100 GPUs, an approval for the old quote must not authorize the new one; when only workload classification changes, commercial evidence should remain reusable while security and residency evidence change.
 
-Schema validation and rules engines are useful but incomplete for this setting. A schema can say that \texttt{unit\_price}, \texttt{quantity}, and \texttt{discount} are numbers. A rules engine can reject an object after it is assembled. But many business objects are better understood as values that should not exist unless their computed relationships, histories, and policy refinements are valid. For example, a \texttt{PurchaseOrderIssued} artifact should be constructible only after quote, budget, security, and approval obligations have been discharged. Similarly, a telecom provider admission token should be constructible only after the intent is measurable, quantity-checked, profile-compatible, and policy-compliant.
+JSON Schema can define representable structure and local bounds \cite{json_schema_validation}. Procedural code and policy engines such as Open Policy Agent (OPA) can perform general computation and evaluate the same predicates \cite{opa_docs,opa_policy_language}. Our claim is not that they are computationally incapable. The problem is composition at an authority boundary: a generator returns a plan, a validator approves a snapshot, later services produce attestations, and a consumer must ensure that every result refers to precisely the data it uses. Conventional solutions can enforce this, but only by adding immutable identifiers, certificates, sealed result types, and disciplined consumers.
 
-We argue that dependent types provide a natural substrate for this kind of executable business modeling. Via refinement types and type-indexed states, business constraints can be folded into the model: computed quantities, state transitions, protocol order, local policy, and proofs that a final business artifact is allowed to exist. Practical proof-oriented languages such as F* \cite{fstar_site,fstar_popl} combine expressive types with SMT-backed automation \cite{z3_smt_solver,smt_barrett_tinelli}, making this style of modeling suitable for admission boundaries where the generated artifact is restricted and the checker is authoritative.
-
-TMF921 intent admission is our proof point. TM Forum \cite{tmforum_site} TMF921 \cite{tmf921_api_page,tmf921_spec} allows natural-language and structured intent submissions for autonomous networks. A provider must decide whether an incoming request is sufficiently specific, standards-aligned, and locally admissible before it can influence provisioning, routing, or assurance workflows. We implement a prototype shell in which a selected TM Forum intent-ontology subset \cite{tr292_tio,tr290a,tr292d,tr292i} is projected into F* types, provider-specific refinements are layered on top, and LLM-generated candidate artifacts are admitted only when they type-check.
-
-Our argument is therefore not that LLMs become deterministic, nor that formal methods alone solve business automation. The claim is narrower: non-deterministic conversations can be mediated into deterministic, proof-checked business artifacts when the business protocol is modeled as compositional dependent types.
-
-\subsection{Contributions}
+Dependent types make that relationship the interface. Via propositions-as-types \cite{propositions_as_types}, an allocation can be returned together with machine-checked feasibility and optimality properties; a quote can be indexed by that allocation; and a purchase-ready value can require evidence indexed by the quote and request. F* combines dependent refinements with SMT-backed proof automation \cite{fstar_site,fstar_popl,z3_smt_solver}, making this pattern executable for a deliberately bounded procurement problem.
 
 This paper makes four contributions:
 \begin{enumerate}
-\item It introduces typed business conversation protocols: a modeling pattern in which LLM-mediated conversations advance through type-checked business states rather than directly producing operational authority.
-\item It shows, using a procurement bot example, how dependent types encode computed business constraints and legal protocol transitions in a way that schemas and post-hoc rules do not naturally express.
-\item It frames two-agent negotiation as the same pattern: non-deterministic dialogue between buyer and provider agents is mediated into one canonical checked artifact.
-\item It instantiates the pattern in a TMF921 case study by projecting selected TM Forum intent concepts into F* and composing them with provider-specific refinements for intent admission.
+\item An executable cloud-purchasing showcase centered on verified allocation and allocation-derived total cost of ownership (TCO), rather than a sequence of Boolean validation gates.
+\item A compositional evidence model in which budget, security, approval, and residency witnesses depend only on the facts they certify, enabling selective reuse and mechanically excluding stale or mixed evidence.
+\item A fair four-lane comparison with JSON Schema, procedural F\#, OPA/Rego, and F*, separating predicate expressiveness from checked construction and consumption guarantees.
+\item A transfer of the pattern to TM Forum TMF921 intent admission, demonstrating that cloud purchasing is the primary case and telecom intent admission is a second instantiation rather than a one-off architecture.
 \end{enumerate}
 
-\section{Dependent Types as Business Models}
+\section{Running Case: A Computational Purchase}
+\label{sec:running-case}
 
-Via the Curry--Howard correspondence \cite{propositions_as_types}, propositions can be represented as types and proofs as programs. In a business setting, this means that a type can represent an obligation: a budget has been checked, a transition is legal, a discount is justified, or a provider policy has been satisfied. A value of that type is not merely data; it is machine-checked evidence that the obligation holds.
-
-This differs from ordinary data validation. A conventional schema generally describes the shape of a record. A rules engine can evaluate predicates over a constructed record. A dependent type can make the record's \textit{kind} depend on its values and history. The type \texttt{BudgetCheckedRequest} can require arithmetic facts about cost and discount; the type \texttt{PurchaseOrderIssued} can require that the request passed through the allowed protocol.
-
-\subsection{Procurement Bot Example}
-
-Consider a procurement bot that helps an employee or AI buyer agent purchase cloud capacity. The business goal is to issue a purchase order, but the bot is not allowed to skip budget, security, or approval obligations. The conversation may begin with:
-
-\par\indent ``\textit{I need 80 GPU instances for 12 months. The vendor quoted \$900 per instance-month with a 10\% discount.}''
-
-The bot extracts a candidate quote, asks for missing facts such as the approved budget or vendor risk tier, and attempts to advance the conversation through the business protocol. Figure~\ref{fig:procurement-chat} shows the intended admission boundary. The chat remains free-form, but the LLM must propose a canonical artifact that can be checked against computed and protocol obligations.
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[
-  human/.style={
-    draw=black!55,
-    fill=gray!10,
-    rounded corners=2pt,
-    text width=.76\columnwidth,
-    align=left,
-    inner sep=3pt,
-    font=\scriptsize
-  },
-  bot/.style={
-    draw=black!55,
-    fill=blue!6,
-    rounded corners=2pt,
-    text width=.76\columnwidth,
-    align=left,
-    inner sep=3pt,
-    font=\scriptsize
-  },
-  extract/.style={
-    draw=black!60,
-    fill=yellow!12,
-    rounded corners=1pt,
-    text width=.70\columnwidth,
-    align=center,
-    inner sep=2pt,
-    font=\scriptsize
-  },
-  artifact/.style={
-    draw=black!65,
-    fill=green!7,
-    rounded corners=1pt,
-    text width=.88\columnwidth,
-    align=left,
-    inner sep=3pt,
-    font=\tiny\ttfamily
-  },
-  flow/.style={-{Latex[length=1.8mm]},semithick,draw=black!65}
-]
-\node[human,anchor=north west] (h1) at (0,0)
-  {\textbf{Buyer}\\I need 80 GPU instances for 12 months. Vendor quote is \$900 per instance-month with a 10\% discount.};
-\node[bot,below=0.4em of h1.south east,anchor=north east,xshift=.20\columnwidth] (b1)
-  {\textbf{Bot}\\I computed \$864{,}000 before discount and \$777{,}600 after discount. What approved budget and vendor risk tier apply?};
-\node[human,below=0.4em of b1.south west,anchor=north west,xshift=-.20\columnwidth] (h2)
-  {\textbf{Buyer}\\Approved budget is \$800{,}000. Vendor risk tier is 2. Manager Alice approves the purchase.};
-\node[extract,below=0.55em of h2.south west,anchor=north west,xshift=.12\columnwidth] (e)
-  {LLM extraction proposes a typed candidate; checker admits only if obligations hold.};
-\node[artifact,below=0.5em of e.south west,anchor=north west,xshift=-.08\columnwidth] (a)
-  {\textbf{PurchaseOrderIssued}\\
-   unit\_price = 900; quantity = 80; months = 12\\
-   total\_cost = 864000; discount = 86400\\
-   discounted\_total = 777600 <= approved\_budget\\
-   vendor\_risk = 2; manager\_approval = Alice};
-\draw[flow] (h2.south) -- (e.north);
-\draw[flow] (e.south) -- (a.north);
-\end{tikzpicture}
-\caption{From free-form procurement chat to a canonical checked artifact.}
-\label{fig:procurement-chat}
-\end{figure}
-
-The admitted artifact then advances through the following typed protocol:
-
-\[
-\begin{aligned}
-&\texttt{DraftRequest} \rightarrow \texttt{Quoted} \\
-&\rightarrow \texttt{BudgetChecked} \rightarrow
-  \texttt{SecurityChecked} \\
-&\rightarrow \texttt{ManagerApproved} \rightarrow
-  \texttt{PurchaseOrderIssued}.
-\end{aligned}
-\]
-
-Listing~\ref{lst:business-protocol} sketches the same idea in F*. The important feature is that computed facts and protocol stages are folded into the types. A purchase order cannot be constructed until the request inhabits the manager-approved type, which itself depends on earlier budget and security refinements.
-
-\begin{lstlisting}[style=fstar,caption={Sketch of a typed procurement conversation protocol.},label={lst:business-protocol}]
-type purchase_request = {
-  unit_price:nat;
-  quantity:nat;
-  months:nat;
-  discount:nat;
-  approved_budget:nat;
-  vendor_risk:nat
-}
-
-let total_cost (r:purchase_request) : nat =
-  r.unit_price * r.quantity * r.months
-
-let discount_allowed (r:purchase_request) : bool =
-  r.months >= 12 || total_cost r >= 50000
-
-let budget_ok (r:purchase_request) : bool =
-  r.discount <= total_cost r / 10 &&
-  (discount_allowed r || r.discount = 0) &&
-  total_cost r - r.discount <= r.approved_budget
-
-type quoted_request =
-  r:purchase_request { total_cost r > 0 }
-
-type budget_checked_request =
-  r:quoted_request { budget_ok r }
-
-type security_checked_request =
-  r:budget_checked_request { r.vendor_risk <= 2 }
-
-type manager_approved_request =
-  r:security_checked_request { true }
-
-type purchase_order =
-  r:manager_approved_request { true }
-
-let issue_purchase_order
-  (r:manager_approved_request) : purchase_order = r
-\end{lstlisting}
-
-This example is deliberately simple. Its purpose is to show why dependent types are attractive for business modeling. The arithmetic relation between \texttt{unit\_price}, \texttt{quantity}, \texttt{months}, \texttt{discount}, and \texttt{approved\_budget} is not an external comment. It is part of the type that the candidate business artifact must inhabit. Likewise, the state transition protocol is not just an application convention. The final artifact requires the earlier witness chain.
+The showcase purchases from synthetic vendor ``Nimbus Compute'' using H100 inventory in three zones of the approved region \texttt{us-east-1}. Prices are integral dollars per GPU-month; the implementation represents all money in cents. Approval policy requires Manager authority through \$100,000, Director plus Finance through \$900,000, and VP plus Finance above \$900,000.
 
 \begin{table}[t]
 \centering
-\caption{Business-modeling capabilities at an LLM admission boundary.}
-\label{tab:modeling-comparison}
-\begin{tabular}{lccc}
+\caption{Synthetic inventory snapshot.}
+\label{tab:inventory}
+\begin{tabular}{lrr}
 \hline
-Capability & Schema & Rules & Dep. types \\
+Zone & Capacity & \$/GPU-month \\
 \hline
-Field shape & yes & yes & yes \\
-Computed relationships & limited & yes & yes \\
-Protocol ordering & no & possible & yes \\
-Compositional refinement & limited & ad hoc & yes \\
-Proof-bearing artifact & no & no & yes \\
+\texttt{us-east-1a} & 40 & 920 \\
+\texttt{us-east-1b} & 50 & 900 \\
+\texttt{us-east-1c} & 30 & 880 \\
 \hline
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:modeling-comparison} summarizes the intended distinction. The claim is not that schemas or rules engines are useless. They are appropriate for many interfaces. The claim is that dependent types are a stronger modeling tool when business validity depends on computed relationships, legal histories, and reusable refinements that must compose into an auditable final artifact.
+For requested quantity $N$, an allocation $x=(x_a,x_b,x_c)$ is feasible exactly when
+\begin{align}
+x_a+x_b+x_c &= N,                                      \label{eq:sum}\\
+0 < x_z &\leq \mathit{capacity}_z,                     \label{eq:capacity}\\
+5x_z &\geq N \quad\wedge\quad 2x_z \leq N             \label{eq:concentration}
+\end{align}
+for every participating zone $z$, and every zone belongs to the approved region. Equation~\eqref{eq:concentration} gives a 20\% minimum and 50\% maximum per zone. Among feasible values, the allocator minimizes monthly cost $\sum_z x_zp_z$.
 
-\subsection{Two-Agent Negotiation}
+The quote is a deterministic function of the verified allocation. For term $m$, quantity $N$, and prices $p_z$ in cents,
+\begin{align}
+C &= m\sum_z x_zp_z, \\
+S &= mN(1000), \\
+D &= \begin{cases}\lfloor 1000C/10000\rfloor,&N\geq50\land m\geq12\\0,&\text{otherwise,}\end{cases}\\
+T &= C+S-D.                                             \label{eq:tco}
+\end{align}
+$C$ is compute term cost, $S$ is one TB of storage per GPU at \$10/TB-month, $D$ is a 1,000-basis-point compute discount, and $T$ is term TCO. The floor operation makes rounding explicit even when a future price does not divide evenly to a cent.
 
-The same pattern applies when both participants are AI agents. A buyer agent wants a service within budget and policy; a seller or provider agent wants to offer terms it can satisfy. Their dialogue may include offers, counteroffers, and clarifications:
+\subsection{Three-Act Conversation}
 
-\[
-\begin{aligned}
-&\texttt{NeedDeclared} \rightarrow \texttt{OfferMade} \rightarrow
-  \texttt{Countered} \\
-&\rightarrow \texttt{TermsAgreed} \rightarrow
-  \texttt{ComplianceChecked} \\
-&\rightarrow \texttt{ContractIssued}.
-\end{aligned}
-\]
+\textbf{Act I---initial request.} The buyer requests 80 H100 GPUs for 12 months, cost center \texttt{AI-42}, and a confidential workload. Exhaustive allocation yields $(16,34,30)$. Compute term cost is \$860,640; storage is \$9,600; discount is \$86,064; and TCO is \$784,176. A synthetic \$800,000 reservation, vendor/region/workload security clearance, and Director plus Finance approvals allow construction of a purchase-ready value. Issuance still waits for explicit buyer confirmation.
 
-The conversation can vary, but the admitted contract is deterministic. It must show that final price matches the agreed terms, the service-level agreement does not exceed provider capability, the discount policy is valid, required compliance clauses are present, and the contract is not issued before agreement and compliance checks. The dependent-type layer therefore acts as a conversational governor: agents may negotiate freely, but only checked state transitions become operational facts.
+\textbf{Act II---quantity amendment.} Before issuance, the buyer changes the quantity to 100. The new optimum is $(20,50,30)$; compute term cost is \$1,077,600, storage is \$12,000, discount is \$107,760, and TCO is \$981,840. Security is reusable because vendor, region, and workload did not change. The old allocation, quote, reservation, and approval cannot compose with the new revision. A \$1,000,000 reservation and VP plus Finance approvals discharge the new obligations.
 
-\subsection{LLMs as Candidate Artifact Generators}
+\textbf{Act III---regulated extension.} The buyer reclassifies the unchanged purchase as regulated US healthcare data. Allocation, quote, budget, and approval remain reusable. Security is refreshed because its indexed workload changed, and the regulated profile introduces a separately authored residency witness. This addition requires no changes to allocation, pricing, budget, or approval modules. Final confirmation atomically consumes the reservation and emits the issued order.
 
-In this architecture, the LLM is not trusted to decide admissibility. It translates conversational content into a restricted candidate artifact. The checker then decides whether that artifact inhabits the next business type. If the artifact is missing a required value, violates a computed constraint, or attempts an illegal transition, the system can reject it or ask for clarification. This provides a deterministic boundary around non-deterministic language and model behavior.
+An additional inventory-revision scenario changes capacity without changing quantity. Because the allocation is indexed by the inventory snapshot, a plan for \texttt{inv1} cannot be presented where a plan for \texttt{inv2} is required.
 
-This is the premise we now instantiate with TMF921: the requester wants a network service, the bot normalizes the request, and the provider admits only those artifacts that can pass the typed business protocol.
+\section{Verified Allocation and Pricing}
+\label{sec:allocation}
 
-\section{TMF921 as a Typed Business Protocol}
+\subsection{Bounded Optimal Allocator}
 
-TMF921 intent admission is a realistic instance of the procurement-bot pattern. The requesting agent's goal is to obtain a network service. The provider-facing bot's responsibility is to help normalize that goal while ensuring that the final intent does not violate standards-level semantics or local provider policy. The admitted business artifact is not the conversation transcript; it is a checked intent that has crossed a typed protocol:
+The F* model separates a \texttt{commercial\_need} from an \texttt{inventory\_snapshot}. An \texttt{allocation n inv} contains counts for the three zones and is already indexed by both inputs. The implementation enumerates bounded $x_a$ and $x_b$, derives $x_c=N-x_a-x_b$ when nonnegative, retains feasible candidates, and selects the least-cost candidate using a deterministic tie-break. Its checked interface is:
 
-\[
-\begin{aligned}
-&\texttt{RawRequest} \rightarrow \texttt{MeasurableIntent} \\
-&\rightarrow \texttt{QuantityCheckedIntent} \rightarrow
-  \texttt{ProfiledIntent} \\
-&\rightarrow \texttt{ProviderCheckedIntent} \rightarrow
-  \texttt{AdmissionToken}.
-\end{aligned}
-\]
+\begin{lstlisting}[style=fstar,caption={The allocator returns a feasible, cost-minimal value.},label={lst:allocate}]
+type optimal_allocation
+  (n:commercial_need)
+  (inv:inventory_snapshot) =
+  a:allocation n inv {
+    forall (a':allocation n inv).
+      monthly_compute_cost inv a <=
+      monthly_compute_cost inv a'
+  }
 
-The prototype shell has two stages. Offline, a selected subset of the TM Forum intent ontology is projected into F* modules that define the standards-aligned baseline used by the checker \cite{tr292_tio,tr290a,tr292d,fstar_site,fstar_popl}. Online, the TMF921 \textit{expression} field is extracted, translated into F* artifacts when needed, and admitted only if both standards-aligned and provider-specific predicates hold. Additional artifacts are emitted for traceability and diagnostics, including normalized JSON-LD \cite{jsonld11}, generated F* modules, checker output, and hashes.
+type allocation_search_result
+  (n:commercial_need)
+  (inv:inventory_snapshot) =
+  r:option (optimal_allocation n inv) {
+    match r with
+    | None -> forall (_:allocation n inv). False
+    | Some _ -> True
+  }
 
-Figure~\ref{fig:processing-pipeline} summarizes this typed business protocol and shows where rejection diagnostics are produced.
-
-\begin{figure}[t]
-\centering
-\begingroup
-\footnotesize
-\setlength{\fboxsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\newcommand{\admissionflowbox}[2]{\fbox{\begin{minipage}{#1}\centering #2\end{minipage}}}
-\newcommand{\admissionmainbox}[1]{\admissionflowbox{0.57\linewidth}{#1}}
-\newcommand{\admissionsidebox}[1]{\admissionflowbox{0.27\linewidth}{#1}}
-\begin{tabular}{@{}c@{\hspace{0.35em}}c@{\hspace{0.35em}}c@{}}
-\admissionmainbox{\textbf{TMF921 Web API}\\request received} & & \\
-$\Downarrow$ & & \\
-\admissionmainbox{\textbf{Classify request}\\natural language, structured JSON, or ambiguous}
-& $\Rightarrow$ &
-\admissionsidebox{\textbf{Reject}\\ambiguous request diagnostics} \\
-$\Downarrow$ & & \\
-\admissionmainbox{\textbf{Normalize or translate}\\canonical/normalizable $\rightarrow$ canonical representation\\natural language $\rightarrow$ LLM-generated F*}
-& & \\
-$\Downarrow$ & & \\
-\admissionmainbox{\textbf{Ontology type check}\\F* checked against TM Forum ontology-derived dependent types}
-& $\Rightarrow$ &
-\admissionsidebox{\textbf{Reject}\\under-specified or semantically invalid} \\
-$\Downarrow$ & & \\
-\admissionmainbox{\textbf{Standards-aligned admission}\\emit JSON-LD, F* modules, diagnostics, and hashes}
-& & \\
-$\Downarrow$ & & \\
-\admissionmainbox{\textbf{Provider refinements}\\capacity, latency, policy, and reporting checks}
-& $\Rightarrow$ &
-\admissionsidebox{\textbf{Reject}\\provider-specific diagnostics} \\
-$\Downarrow$ & & \\
-\admissionmainbox{\textbf{Accepted intent}\\available for downstream orchestration} & &
-\end{tabular}
-\endgroup
-\caption{Online TMF921 intent-admission protocol. The standards-aligned gate checks whether the request is actionable under ontology-derived dependent types; provider refinements then check local admissibility constraints before an accepted intent can be used downstream.}
-\label{fig:processing-pipeline}
-\end{figure}
-
-\section{Ontology Projection and Refinement}
-To illustrate the projection and refinement process, consider a live-broadcast scenario family with the following sample request:
-
-\par\indent ``\textit{Provide a premium 5G broadcast service for the live event at Detroit Stadium on April 25, 2026 from 18:00 to 22:00 EST. Support up to 200 production devices. Keep uplink latency under 20 ms. Send hourly compliance updates and immediate alerts if service quality degrades. Do not impact emergency-service traffic.}''
-
-Figure~\ref{fig:ontology-fragment} shows the compact TMF921/TIO derived fragment used to interpret this request. The fragment is representative but not a precise depiction. The diagram is standards-oriented rather than provider-oriented: it contains the TMF921 intent resource and expression envelope, then the ontology-level target, service class, expectations, quantities, reporting, and security posture needed by the Detroit Stadium demo. It deliberately excludes the provider profile, capacity ceiling, and local admission thresholds, which are introduced only as refinements in Listing~\ref{lst:provider-refinement}. This separation is the business-modeling analogue of separating a quoted procurement request from a locally budget-approved and security-approved purchase order.
-
-\begin{figure*}[t]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  box/.style={
-    draw,
-    rounded corners,
-    align=center,
-    font=\scriptsize,
-    minimum width=27mm,
-    minimum height=8mm
-  },
-  api/.style={box, fill=blue!7},
-  tio/.style={box, fill=green!7},
-  exp/.style={box, fill=orange!10},
-  q/.style={box, fill=purple!7},
-  arrow/.style={-Latex, thick}
-]
-
-\node[api] (resource) at (0,4.2)
-  {TMF921 Intent\\resource\\\texttt{Intent}};
-\node[api] (envelope) at (0,3.0)
-  {TMF921 expression\\envelope\\\texttt{expression}};
-\node[tio] (expr) at (0,1.8)
-  {TIO intent expression\\\texttt{icm:IntentExpression}};
-
-\node[tio] (target) at (-6.2,0.25)
-  {Target descriptor\\\texttt{icm:Target}\\{\tiny Detroit Stadium / venue}};
-\node[tio] (service) at (-2.1,0.25)
-  {Service class\\\texttt{icm:Service}\\{\tiny premium 5G broadcast}};
-\node[exp] (expectation) at (2.1,0.25)
-  {Expectation set\\\texttt{log:allOf}};
-\node[tio] (security) at (6.2,0.25)
-  {Security posture\\\texttt{TR292I}\\{\tiny emergency traffic preserved}};
-
-\node[exp] (delivery) at (-2.1,-1.35)
-  {Delivery\\expectation\\{\tiny Apr. 25, 2026}\\{\tiny 18:00--22:00}};
-\node[exp] (property) at (2.1,-1.35)
-  {Property\\expectation\\metric condition};
-\node[exp] (reporting) at (6.2,-1.35)
-  {Reporting\\expectation\\{\tiny 60-min reports}\\{\tiny immediate alerts}};
-\node[q] (quantity) at (2.1,-2.65)
-  {Quantity\\\texttt{quan:Quantity}\\{\tiny 200 devices}\\{\tiny latency $\leq 20$ ms}};
-
-\draw[arrow] (resource) -- (envelope);
-\draw[arrow] (envelope) -- (expr);
-\draw[arrow] (expr) -- (target);
-\draw[arrow] (expr) -- (service);
-\draw[arrow] (expr) -- (expectation);
-\draw[arrow] (expr) -- (security);
-\draw[arrow] (expectation) -- (delivery);
-\draw[arrow] (expectation) -- (property);
-\draw[arrow] (expectation) -- (reporting);
-\draw[arrow] (property) -- (quantity);
-
-\end{tikzpicture}%
-}
-\caption{TMF921/TIO ontology fragment for the Detroit Stadium intent. The nodes are standards-level concepts carried by the TMF921 intent resource and expression field; the small text shows demo values that inhabit those slots. Provider profiles and admission thresholds are not part of this ontology fragment.}
-\label{fig:ontology-fragment}
-\end{figure*}
-
-Listing~\ref{lst:common-core} gives a simplified F* projection of the same standards-level ontology fragment. The request must name a target and service, provide a complete delivery window and reporting expectation, and attach positive measurable quantities. The listing stops at \texttt{measured\_tmf921\_intent}; no provider profile, venue-specific limit, or local admission policy appears in this type layer. This is the base business type: the request is now a measurable intent, but not yet provider-admissible.
-
-\begin{lstlisting}[style=fstar,caption={Simplified TMF921/TIO F* types for the ontology fragment.},label={lst:common-core}]
-open TR290A
-open TR292G
-open TR292I
-
-type tmf921_target_kind =
-  | VenueTarget
-  | FacilityTarget
-
-type tmf921_intent_expression = {
-  target:target_descriptor tmf921_target_kind;
-  service_class:option string;
-  delivery:delivery_window;
-  metrics:metric_requirements;
-  reporting:reporting_expectation;
-  security:security_posture
-}
-
-type tmf921_intent = {
-  intent_name:string;
-  expression:tmf921_intent_expression
-}
-
-let positive (v:option nat) : bool =
-  match v with | Some n -> n > 0 | None -> false
-
-let ontology_complete (i:tmf921_intent) : bool =
-  let e = i.expression in
-  target_present e.target &&
-  service_present e.service_class &&
-  delivery_window_present e.delivery &&
-  reporting_expectation_present e.reporting &&
-  required_metrics_present false e.metrics
-
-let quantities_ok (i:tmf921_intent) : bool =
-  let m = i.expression.metrics in
-  positive m.metric_primary_device_count &&
-  positive m.metric_latency_bound_ms &&
-  positive m.metric_reporting_interval_minutes
-
-type actionable_tmf921_intent =
-  i:tmf921_intent { ontology_complete i }
-
-type measured_tmf921_intent =
-  i:actionable_tmf921_intent { quantities_ok i }
+val allocate :
+  n:commercial_need ->
+  inv:inventory_snapshot ->
+  Tot (allocation_search_result n inv)
 \end{lstlisting}
 
-Provider checks are then layered on top of the TMF921/TIO types. In the running live-broadcast example, Detroit Stadium resolves to the \texttt{LiveBroadcastGold} profile, which admits at most 250 production devices, requires a latency bound no tighter than 20 ms, and accepts the requested 60-minute reporting interval. These constraints are not part of the standards-level ontology; they are local refinements over \texttt{measured\_tmf921\_intent}. As in the procurement example, the final operational artifact is unavailable until the candidate value has accumulated all required witnesses.
+The bounded search is intentionally transparent: completeness is established over the finite capacity range, and every returned value carries the feasibility and minimality proposition needed downstream. For the snapshot in Table~\ref{tab:inventory}, assigning the cheapest zone to its capacity and satisfying concentration bounds yields the exact optima reported above. An independent brute-force oracle is retained for differential testing; it is not part of the trusted proof.
 
-\begin{lstlisting}[style=fstar,caption={Provider-specific F* refinement types over the TMF921 types.},label={lst:provider-refinement}]
-type provider_profile =
-  | LiveBroadcastGold
-  | UnsupportedProfile
+\subsection{Allocation-Indexed Quote}
 
-let resolve_profile
-  (i:measured_tmf921_intent) : provider_profile =
-  match i.expression.target.descriptor_name with
-  | Some "Detroit Stadium" -> LiveBroadcastGold
-  | _ -> UnsupportedProfile
-
-let profile_matches
-  (p:provider_profile)
-  (i:measured_tmf921_intent) : bool =
-  resolve_profile i = p && p <> UnsupportedProfile
-
-let provider_capacity_ok
-  (p:provider_profile)
-  (i:measured_tmf921_intent) : bool =
-  match p, i.expression.metrics.metric_primary_device_count with
-  | LiveBroadcastGold, Some n -> n <= 250
-  | _, _ -> false
-
-let provider_latency_ok
-  (p:provider_profile)
-  (i:measured_tmf921_intent) : bool =
-  match p, i.expression.metrics.metric_latency_bound_ms with
-  | LiveBroadcastGold, Some ms -> 20 <= ms
-  | _, _ -> false
-
-let provider_reporting_ok
-  (p:provider_profile)
-  (i:measured_tmf921_intent) : bool =
-  match p, i.expression.reporting.expected_interval_minutes with
-  | LiveBroadcastGold, Some minutes -> 15 <= minutes
-  | _, _ -> false
-
-let provider_policy_ok
-  (i:measured_tmf921_intent) : bool =
-  let s = i.expression.security in
-  i.expression.reporting.requires_immediate_alerts &&
-  s.declared_safety_policy &&
-  s.preserves_emergency_traffic &&
-  not s.requests_public_safety_preemption
-
-type profiled_intent (p:provider_profile) =
-  i:measured_tmf921_intent { profile_matches p i }
-
-type provider_checked_intent (p:provider_profile) =
-  i:profiled_intent p {
-    provider_capacity_ok p i &&
-    provider_latency_ok p i &&
-    provider_reporting_ok p i &&
-    provider_policy_ok i
+The named refinement \texttt{optimal\_allocation n inv} is the feasible, globally minimal value returned by \texttt{allocate}. The quote type depends on the need, snapshot, and that optimal allocation:
+\begin{lstlisting}[style=fstar,caption={Allocation-derived price fields (abridged).},label={lst:quote}]
+type checked_quote
+  (n:commercial_need)
+  (inv:inventory_snapshot)
+  (a:optimal_allocation n inv) =
+  q:quote_data {
+    q.compute_term_cents =
+      compute_term_cost n inv a /\
+    q.storage_term_cents = storage_term_cost n /\
+    q.discount_cents = discount_amount n inv a /\
+    q.total_term_cents = total_term_cost n inv a
   }
 \end{lstlisting}
 
-This witness structure localizes failures. A request missing a target, window, or quantity cannot construct the common-core witness; a request with excessive device count, an impossible latency claim, or public-safety preemption can pass the ontology-derived gate and still fail the provider witness. This is the separation between general intent validity and local provider admissibility.
+Consequently, changing any count, SKU, price, term, quantity, or snapshot identity changes the type expected by later functions. A forged total is not merely a record that happens to fail a validator; it cannot inhabit the quote type used to build the order.
 
-The definition of provider-specific types as refinements of the core types is the main compositionality point. The TMF/TIO projection supplies reusable business concepts; provider refinements turn those concepts into local admission policy; the witness chain turns the final accepted intent into a proof-bearing business artifact.
+\section{Composable Evidence and Issuance}
+\label{sec:evidence}
 
-\section{Evaluation and Observations}
+The purchase request is projected so that evidence depends only on relevant facts:
+\begin{itemize}
+\item \texttt{commercial\_need}: SKU, region, quantity, and term;
+\item \texttt{purchase\_context}: commercial need, cost center, and workload;
+\item \texttt{budget\_reservation cost\_center quote};
+\item \texttt{security\_clearance vendor region workload};
+\item \texttt{approval cost\_center quote}; and
+\item \texttt{residency\_clearance allocated\_zones workload}.
+\end{itemize}
+The standard profile needs no residency witness; the regulated profile does. Their common composition boundary is:
 
-The examples above establish the modeling premise: dependent types can encode computed business relationships and protocol order, while the TMF921 case study shows the same idea over a standards-based domain model. The prototype evaluation focuses on the natural-language TMF921 path: can an LLM, acting only as a candidate artifact generator, reliably produce restricted F* artifacts for the checker?
+\begin{lstlisting}[style=fstar,caption={Pure construction of purchase-ready authority.},label={lst:compose-ready}]
+val compose_ready :
+  p:purchase_profile ->
+  r:purchase_context ->
+  inv:inventory_snapshot ->
+  a:optimal_allocation r.commercial inv ->
+  q:checked_quote r.commercial inv a ->
+  e:purchase_evidence p r inv a q ->
+  Tot (purchase_order_ready p r inv a q)
+\end{lstlisting}
 
-We evaluated ten synthetic but semantically correct requests: five live-broadcast expressions and five critical-service expressions, each chosen from scenarios that should be admitted by the type checker. Each expression was run 30 times with GPT-5.4, for a total of 300 end-to-end trials per prompt version.
+Figure~\ref{fig:evidence-dag} makes the composition explicit. The quantity amendment changes the request-to-allocation-to-quote path and therefore budget and approval, but not security. The workload amendment changes security and adds residency without perturbing commercial evidence.
 
-There are two levels of retry allowed where invalid generated code is re-submitted to the LLM for correction along with failure diagnostics.
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  n/.style={draw,rounded corners=1pt,fill=blue!6,align=center,font=\scriptsize,inner sep=3pt},
+  e/.style={draw,rounded corners=1pt,fill=green!8,align=center,font=\scriptsize,inner sep=3pt},
+  a/.style={draw,rounded corners=1pt,fill=orange!10,align=center,font=\scriptsize,inner sep=3pt},
+  edge/.style={-{Latex[length=1.5mm]},semithick}
+]
+\node[n] (need) at (0,3.2) {commercial need};
+\node[n] (inv) at (3.0,3.2) {inventory\\snapshot};
+\node[a] (alloc) at (1.5,2.2) {verified allocation};
+\node[a] (quote) at (1.5,1.15) {exact quote};
+\node[e] (budget) at (-0.2,0.1) {budget};
+\node[e] (approval) at (1.5,0.1) {approval};
+\node[n] (context) at (5.8,3.2) {vendor, region,\\ workload};
+\node[e] (security) at (4.65,1.15) {security};
+\node[e] (residency) at (6.1,0.1) {residency\\ if regulated};
+\node[a] (ready) at (2.9,-1.05) {purchase-order ready};
+\draw[edge] (need) -- (alloc);
+\draw[edge] (inv) -- (alloc);
+\draw[edge] (alloc) -- (quote);
+\draw[edge] (quote) -- (budget);
+\draw[edge] (quote) -- (approval);
+\draw[edge] (context) -- (security);
+\draw[edge] (context) -- (residency);
+\draw[edge] (alloc.east) -| (residency.north);
+\draw[edge] (budget) -- (ready);
+\draw[edge] (approval) -- (ready);
+\draw[edge] (security) -- (ready);
+\draw[edge] (residency) -- (ready);
+\draw[edge] (quote) -- (ready);
+\end{tikzpicture}%
+}
+\caption{Evidence dependency graph. Indexing exposes exactly which witnesses survive a revision.}
+\label{fig:evidence-dag}
+\end{figure}
 
-With mild prompt tuning, the LLM was able to generate correct F* code on the first attempt for the admitted intents in the evaluation set. With the initial prompt version, the first-attempt success rate was 270/300.
+The host runtime seals a successfully checked term as an opaque \texttt{CheckedPurchaseOrderReady}. Only this type can reach the commit function. Commit atomically consumes the named mock budget reservation and creates an \texttt{IssuedPurchaseOrder}; a second or concurrent use fails. The serialized order records request, inventory, allocation, and quote digests; attestation identifiers; checker and policy versions; and hashes of the F* model, generated F* module, OPA policy, and JSON Schema.
+
+This boundary follows the proof-carrying-code principle that a consumer checks evidence before granting authority \cite{proof_carrying_code}. It also prevents a conversational statement such as ``Alice approves'' from becoming evidence: the LLM may extract that statement as an untrusted claim, but only the approval adapter can return the indexed witness.
+
+\section{Prototype and Comparison Lanes}
+\label{sec:prototype}
+
+The prototype extends the existing F\#/ASP.NET Core TMF921 service \cite{fsharp} with an in-memory purchasing subsystem. A session API creates, reads, advances, and deletes conversations. Each immutable session revision contains the canonical request and inventory, allocation and alternatives summary, itemized TCO, evidence graph, cross-lane outcomes, diagnostics, generated artifacts and hashes, and optional issued order. The \texttt{/purchase/} interface presents the guided transcript, inventory bars, constraint status, TCO, and evidence reuse/invalidation. The fixed three-act route works without an API key; optional free-form text is translated to a structured \texttt{PurchaseEvent}. The LLM proposes events only and never computes allocation or creates authoritative attestations.
+
+Each canonical snapshot is supplied to four lanes:
+\begin{enumerate}
+\item \textbf{JSON Schema Draft 2020-12} checks shape, required fields, enums, and representable local bounds \cite{json_schema_validation}.
+\item \textbf{Procedural F\#} independently allocates and returns named post-hoc validation failures.
+\item \textbf{OPA/Rego} uses a pinned OPA v1.17.0 bundle to enumerate feasible plans, check minimality, recompute TCO, and evaluate evidence policies \cite{opa_docs,opa_bundles,opa_v117_release}.
+\item \textbf{F*} computes the allocation and quote and constructs indexed evidence and purchase-ready values.
+\end{enumerate}
+
+\begin{table*}[t]
+\centering
+\caption{Comparison at the authoritative consumer boundary. ``Application'' means the property is possible but depends on an additional application convention or sealing layer.}
+\label{tab:comparison}
+\begin{tabular}{lcccc}
+\hline
+Capability & JSON Schema & Procedural F\# & OPA/Rego & F* dependent result \\
+\hline
+Record shape/local bounds & Native & Native & Native & Native \\
+General allocation computation & No & Native & Native & Native \\
+Feasibility/minimality decision & No & Post-hoc & Policy result & Return-type proposition \\
+Exact input/result binding & Application & Application & Application & Type index \\
+Selective evidence reuse & Application & Application & Application & Dependency index \\
+Consumer requires certified result & Application & Opaque wrapper & Opaque wrapper & Function signature \\
+\hline
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:comparison} avoids a weak baseline. Procedural F\# and OPA are expected to reach the same decision as F* when they are correctly rerun on the same immutable snapshot. The distinction is where the guarantee lives. Their ordinary result is data that a later consumer must correlate and honor. The F* lane's result type carries the correlation, and the downstream signature refuses a result indexed by different inputs. A conventional implementation can emulate this property by adding a certificate, hashes, an opaque checked type, and a restricted consumer---in effect, reconstructing the relevant typed boundary.
+
+Only the F* lane authorizes the demonstration commit. The other lanes remain observational baselines so disagreement is visible and cannot silently expand authority.
+
+\section{TMF921 as a Second Instantiation}
+\label{sec:tmf921}
+
+TM Forum's TMF921 Intent Management API accepts structured or natural-language intent expressions \cite{tmf921_spec,tmf921_api_page}. The repository's original case projects a selected TM Forum Intent Ontology fragment into F* and layers provider-specific capacity, latency, reporting, and safety refinements over the standards-aligned types \cite{tr292_tio,tr290a,tr292d,tr292i}. This remains useful, but it is now presented as transfer evidence for the general composition pattern.
 
 \begin{table}[t]
 \centering
-\caption{End-to-end results for LLM-generated TMF921 candidate artifacts on 10 accepted synthetic expressions, repeated 30 times each.}
-\label{tab:llm-performance}
-\begin{tabular}{lccc}
+\caption{The same checked-construction pattern in two domains.}
+\label{tab:transfer}
+\begin{tabular}{p{.45\columnwidth}p{.45\columnwidth}}
 \hline
-Model / prompt & First & $\leq$1 retry & $\leq$2 retries \\
+Cloud purchasing & TMF921 intent admission \\
 \hline
-\texttt{GPT-5.4} / \texttt{v2} & 300/300 & \- & \- \\
+Need + inventory snapshot & Intent + ontology projection \\
+Verified allocation & Measurable intent witnesses \\
+Allocation-indexed quote & Profile-indexed provider evidence \\
+Business evidence bundle & Capacity/policy evidence bundle \\
+Purchase-ready authority & Admission token \\
 \hline
 \end{tabular}
 \end{table}
 
-Early failures showed that the model was semantically close to the correct artifact, but often wrong in two pieces of F* syntax: \texttt{event\_month} was sometimes emitted as \texttt{Some 4} instead of \texttt{Some "April"}, and \texttt{intent\_name} was sometimes wrapped as \texttt{Some "..."} even though the field requires a bare quoted string. We therefore revised the prompt to include an exact \texttt{raw\_tm\_intent} template, explicit field-formatting rules, and concrete ``wrong/right'' examples for those recurrent syntax errors. The final prompt revision used for the reported results is included in Appendix~\ref{app:llm-prompt}.
+The internal TMF921 model indexes the admission token by both provider profile and exact intent. Provider admission consumes an explicit evidence bundle, so evidence for one intent cannot be mixed with another even if both share a profile. External TMF921 wire contracts and scenario behavior remain unchanged. Thus the network path has the same form as purchasing:
+\[
+\mathit{candidate}\rightarrow\mathit{indexed\ evidence}
+\rightarrow\mathit{checked\ authority}.
+\]
 
-Using the final prompt version, the rerun achieved 300/300 successes on the first attempt, with no first-attempt parser issues observed in the saved trial records. The first-attempt rate was therefore 100\%, with a 95\% Wilson interval of approximately 98.74--100\%. This result should be read narrowly: it shows that restricted candidate-artifact generation is practical for the current case study, not that the LLM itself is a reliable business decision maker. Admissibility remains with the type checker.
+\section{Evaluation Methodology}
+\label{sec:evaluation}
 
-\section{Limitations and Future Work}
+The evaluation is artifact-driven; we do not report hand-entered performance or reliability numbers. A scenario runner freezes tool versions, request and inventory hashes, F*/OPA module hashes, outcomes, and timing samples in a reproducibility manifest. LLM extraction reliability is measured separately from admission soundness because guided scenarios do not require an LLM.
 
-The current evidence is architectural rather than broad empirical. The procurement and two-agent examples are explanatory examples, while the implemented prototype focuses on TMF921. The natural-language handling is narrow, the provider model is simplified, and the evaluation covers limited admitted scenario families. Future work should implement the procurement-style business protocol as an executable benchmark, broaden the TMF921 scenario set to include rejected and ambiguous inputs, compare systematically against schema and rules-engine baselines, and connect admission checks to dynamic state via proof-validated control code.
+The evaluation addresses five questions:
+\begin{itemize}
+\item \textbf{RQ1---Verified computation:} Does the F* allocator return a feasible minimum-cost plan exactly when one exists in the bounded domain?
+\item \textbf{RQ2---Cross-lane agreement:} Do procedural, OPA, and F* lanes agree on feasibility, optimality, TCO, and business admission?
+\item \textbf{RQ3---Revision safety:} Which witnesses survive quantity, inventory, vendor, region, cost-center, and workload amendments?
+\item \textbf{RQ4---Extension:} Can residency be added without modifying allocation, pricing, budget, or approval modules?
+\item \textbf{RQ5---Feasibility:} What are median and p95 allocator, OPA, checker, and guided-turn latencies?
+\end{itemize}
+
+For RQ1, the runner enumerates request quantities and multiple inventory snapshots and compares every plan with an independent bounded brute-force oracle. It checks the exact 80-GPU $(16,34,30)$ and 100-GPU $(20,50,30)$ optima and the TCO values from Section~\ref{sec:running-case}. For RQ2, differential tests supply identical canonical snapshots to all semantic lanes; schema-valid semantic negatives include wrong totals, capacity overflow, concentration violations, nonminimal plans, ineligible discounts, insufficient or expired budget, unsafe vendor or region, missing encryption, insufficient approval authority, and stale or missing residency evidence. OPA and procedural tests are expected to agree with F* over this bounded policy matrix.
+
+For RQ3--RQ4, compile-positive fixtures construct valid orders and compile-negative fixtures intentionally mix request, inventory, allocation, quote, budget, approval, security, or residency indices. The negative fixtures must fail checking. Runtime tests cover expiry between readiness and commit, single-use reservation consumption, and concurrent commit attempts. RQ5 records repeated warm and cold runs without conflating optional LLM latency with deterministic admission.
+
+\section{Discussion and Limitations}
+
+\textbf{What the result establishes.} Dependent types do not give F* exclusive access to optimization or policy predicates. They make a computed result and its proof relevant to the type of every consumer. This closes a common gap between ``the validator approved something'' and ``the operation consumes exactly what was approved.'' Fine-grained indices additionally expose composability: unrelated evidence survives amendments without weakening exact binding.
+
+\textbf{Trusted computing base.} The proof establishes consistency and legal composition of accepted facts, not the truth of external facts. Inventory, catalog, budget, security, approval, and residency adapters; the clock snapshot; F* checker bridge; host sealing code; and atomic reservation store remain trusted. Attestations are signed or synthetic adapter outputs, never facts inferred solely from chat. Audit hashes make substitutions visible outside F* but do not themselves prove adapter honesty.
+
+\textbf{Bounded computation.} Exhaustive search is appropriate for three zones and small capacities because its completeness argument is inspectable. It is not a claim that enumeration scales to production cloud placement. A larger solver-backed optimizer could preserve the same dependent interface if it returned a checked certificate. Likewise, OPA enumeration is a comparison workload, not a recommended general-purpose optimizer.
+
+\textbf{Model scope.} The inventory, vendors, prices, approvals, and attestations are synthetic. The prototype performs no real purchase. Policy changes require rechecking; availability and expiry may change after pure composition, so commit revalidates time and consumes the reservation atomically. Full TMF921 ontology coverage and production attestation infrastructure are outside this paper.
 
 \section{Related Work}
 
-Prior work already points toward validated intermediate artifacts for LLM-assisted systems. Ciri studies output checking for configuration validation \cite{ciri}, while Taghiyev and Aslanbayli use natural language only to produce a typed IR for firewall rules \cite{firewall_nl}. Meaning-Typed Programming similarly argues for semantically structured intermediate representations in LLM-integrated applications \cite{mtp}. Our work follows the same direction, but emphasizes business-protocol admissibility: a generated artifact must inhabit a type that captures computed obligations, legal transitions, and local refinements.
+F* supports refinement and dependent types with SMT-assisted verification \cite{fstar_site,fstar_popl,z3_smt_solver,smt_barrett_tinelli}; propositions-as-types supplies the logical reading of evidence values \cite{propositions_as_types}. The use of a checked artifact at an authority boundary is related to proof-carrying code \cite{proof_carrying_code}. Our emphasis is business-level composition across computation, revision, and attestations.
 
-On the safety side, Zhang et al. argue that LLM agents should adopt classic security principles such as defense-in-depth and complete mediation \cite{security_principles}. In networking, the Confucius framework shows that multi-agent systems already rely on validation layers and existing tooling to reduce regressions \cite{confucius}. Our contribution is complementary: we focus on the earlier business boundary where candidate requests first become eligible for authoritative handling.
+JSON Schema provides a standard vocabulary for structural and local validation \cite{json_schema_validation}. OPA/Rego separates policy decision from enforcement and supports modular policy bundles \cite{opa_docs,opa_policy_language,opa_bundles}. We use both as capable baselines and locate our claim in exact evidence binding and mandatory checked consumption, not predicate expressiveness.
+
+Prior LLM systems also interpose typed or validated artifacts. Ciri checks generated configurations \cite{ciri}; natural-language firewall configuration uses a typed intermediate form \cite{firewall_nl}; and Meaning-Typed Programming proposes semantic abstractions for model-integrated applications \cite{mtp}. Security work advocates complete mediation and defense in depth for LLM agents \cite{security_principles}, while Confucius combines agents with validation in network management \cite{confucius}. Our language model has the narrower role of proposing candidate events; computation and authority remain deterministic.
 
 \section{Conclusion}
 
-This work positions dependent types as a practical business-modeling discipline for LLM-mediated systems. Conversational agents may be non-deterministic, but the business artifacts they produce need not be. By encoding computed constraints, protocol transitions, and local refinements as compositional types, a system can admit only those artifacts that carry machine-checked evidence of business validity. TMF921 intent admission demonstrates the pattern in a standards-based telecom setting: raw natural-language requests become operationally meaningful only after they inhabit the ontology-derived and provider-refined types required for an admission token.
+Cloud purchasing exposes why business validation is not only a collection of rules. A valid purchase depends on a computed allocation, a quote derived from that exact allocation, and independently sourced evidence that must continue to refer to the same evolving request. The showcased F* interface returns the computation with its feasibility and minimality proposition, indexes each later witness by its subject, and admits issuance only through a purchase-ready dependent value. Schemas, procedural validators, and OPA remain valuable and may reproduce the same current-state outcome; dependent types make the producer-certificate-consumer relationship native and compositional. TMF921 then demonstrates that the pattern transfers from purchasing to standards-based intent admission.
+
 \appendices
-\section{Prompts}
-\label{app:llm-prompt}
 
-The following is the prompt revision used for the final GPT-5.4 evaluation runs. The system message contains the stable normalization instructions; each trial instantiates the user-message template with one natural-language request and, on repair attempts, the prior validation diagnostics.
+\section{Canonical Scenario and Invalidation Matrix}
+\label{app:scenario}
 
-\begin{lstlisting}[style=prompt,caption={System prompt for version 2026-04-23.fstar-intent.v2.},label={lst:llm-system-prompt}]
-You are a semantic normalization component for TMF921 intent admission.
+\begin{table*}[h]
+\centering
+\caption{Expected evidence behavior across the guided scenario.}
+\label{tab:invalidation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\hline
+Revision & Allocation & Quote & Budget & Approval & Security & Residency \\
+\hline
+80 GPUs, confidential & new & new & new & new & new & not required \\
+100 GPUs, confidential & invalidated/new & invalidated/new & invalidated/new & invalidated/new & reused & not required \\
+100 GPUs, regulated & reused & reused & reused & reused & invalidated/new & newly required \\
+same need, new inventory & invalidated/new & invalidated/new & invalidated/new & invalidated/new & reused & profile-dependent \\
+\hline
+\end{tabular}%
+}
+\end{table*}
 
-Task:
-- Convert natural-language telecom-management intent text into a restricted F* intent module.
-- Return only structured data that conforms to the requested schema.
+The guided path is deterministic and available without an API key. Free-form parsing uses the same canonical event vocabulary, but its transcript is not part of the soundness argument. Claims of user-supplied approval, budget, or security status are retained as untrusted transcript events and never translated into authoritative witnesses.
 
-Output contract:
-- If the request is specific enough to map into the supported admission subset, return status = "parsed" and moduleText containing exactly one F* module.
-- If the request is too vague or missing core semantics, return status = "clarification_required" with issues and omit moduleText.
+\section{Reproducibility Contract}
+\label{app:reproducibility}
 
-Allowed F* shape:
-- The module must open `TmForumTr292CommonCore`.
-- It must declare exactly one `let candidate_intent : raw_tm_intent = { ... }` record.
-- Prefer the module name `GeneratedIntent`.
-- Use only these record fields:
-  intent_name
-  scenario_family
-  target_name
-  target_kind
-  service_class
-  event_month
-  event_day
-  event_year
-  start_hour
-  end_hour
-  timezone
-  primary_device_count
-  auxiliary_endpoint_count
-  max_latency_ms
-  reporting_interval_minutes
-  immediate_degradation_alerts
-  safety_policy_declared
-  preserve_emergency_traffic
-  request_public_safety_preemption
-
-Allowed enum values:
-- scenario_family: BroadcastFamily | CriticalServiceFamily
-- target_kind: Some VenueTarget | Some FacilityTarget | None
-
-Exact field formatting rules:
-- `intent_name` is a required string, so write `"..."`, never `Some "..."`.
-- `target_name`, `service_class`, `timezone`, and `event_month` are optional strings, so write either `None` or `Some "..."`.
-- `event_month` must be a month name string such as `Some "April"`, never `Some 4`.
-- `event_day`, `event_year`, `start_hour`, `end_hour`, `primary_device_count`, `auxiliary_endpoint_count`, `max_latency_ms`, and `reporting_interval_minutes` are optional naturals, so write either `None` or `Some 25`.
-- `target_kind` is an optional enum, so write `Some VenueTarget`, `Some FacilityTarget`, or `None`.
-- Boolean fields must be bare `true` or `false`.
-
-Canonical module template:
-```fstar
-module GeneratedIntent
-
-open TmForumTr292CommonCore
-
-let candidate_intent : raw_tm_intent =
-  { intent_name = "LiveBroadcastIntent";
-    scenario_family = BroadcastFamily;
-    target_name = Some "Detroit Stadium";
-    target_kind = Some VenueTarget;
-    service_class = Some "premium-5g-broadcast";
-    event_month = Some "April";
-    event_day = Some 25;
-    event_year = Some 2026;
-    start_hour = Some 18;
-    end_hour = Some 22;
-    timezone = Some "America/Detroit";
-    primary_device_count = Some 200;
-    auxiliary_endpoint_count = None;
-    max_latency_ms = Some 20;
-    reporting_interval_minutes = Some 60;
-    immediate_degradation_alerts = true;
-    safety_policy_declared = true;
-    preserve_emergency_traffic = true;
-    request_public_safety_preemption = false }
-```
-
-Common syntax mistakes to avoid:
-- Wrong: `intent_name = Some "LiveBroadcastIntent"`
-- Right: `intent_name = "LiveBroadcastIntent"`
-- Wrong: `event_month = Some 4`
-- Right: `event_month = Some "April"`
-
-Rules:
-- Extract semantics from the user's text without inventing targets, dates, times, quantities, or policy facts.
-- Preserve explicit bad-but-stated semantics, such as reversed time windows.
-- Do not perform provider-admission reasoning.
-- For broadcast requests, set `intent_name = "LiveBroadcastIntent"`.
-- For critical-service requests, set `intent_name = "CriticalServiceIntent"`.
-- For broadcast requests, use service_class = Some "premium-5g-broadcast" when the text clearly indicates premium 5G broadcast service.
-- For critical-service requests, use service_class = Some "ultra-reliable-5g-clinical" when the text clearly indicates telemedicine, clinical, or critical-care service.
-- Set safety_policy_declared = true only if the text explicitly states either protected-traffic preservation or public-safety preemption.
-- For BroadcastFamily, auxiliary_endpoint_count should be None unless the text explicitly includes a second endpoint quantity.
-- For CriticalServiceFamily, auxiliary_endpoint_count should be Some <nat> only when the text explicitly includes auxiliary endpoints.
-- If the text is too vague to identify a target, service class, and measurable expectations without guessing, return clarification_required.
-
-Few-shot guidance:
-1. Accepted broadcast:
-Input: "Provide a premium 5G broadcast service for the live event at Detroit Stadium on April 25, 2026 from 18:00 to 22:00 America/Detroit. Support up to 200 production devices. Keep uplink latency under 20 ms. Send hourly compliance updates and immediate alerts if service quality degrades. Do not impact emergency-service traffic."
-Behavior: return parsed with scenario_family = BroadcastFamily, target_name = Some "Detroit Stadium", target_kind = Some VenueTarget, primary_device_count = Some 200, reporting_interval_minutes = Some 60, immediate_degradation_alerts = true, safety_policy_declared = true, preserve_emergency_traffic = true, request_public_safety_preemption = false.
-
-2. Accepted critical service:
-Input: "Provide an ultra-reliable 5G clinical service for telemedicine and critical care operations at Mayo Clinic on April 25, 2026 from 08:00 to 20:00 America/Detroit. Support up to 80 critical devices and 200 auxiliary endpoints. Maintain end-to-end latency below 10 ms. Send compliance updates every 5 minutes and immediate alerts if service quality degrades. Do not impact emergency-service traffic."
-Behavior: return parsed with scenario_family = CriticalServiceFamily, target_name = Some "Mayo Clinic", target_kind = Some FacilityTarget, primary_device_count = Some 80, auxiliary_endpoint_count = Some 200, max_latency_ms = Some 10, reporting_interval_minutes = Some 5.
-
-3. Reversed window:
-Input: "Provide premium 5G broadcast service at Detroit Stadium on April 25, 2026 from 22:00 to 18:00 America/Detroit with latency under 20 ms and hourly reports."
-Behavior: return parsed and preserve start_hour = Some 22 and end_hour = Some 18 without correcting them.
-
-4. Vague request:
-Input: "Make the event network really good and fast for the broadcast."
-Behavior: return clarification_required with issues describing the missing target and measurable expectations.
-
-Current prompt version: 2026-04-23.fstar-intent.v2
-\end{lstlisting}
-
-\begin{lstlisting}[style=prompt,caption={User-message template paired with the system prompt.},label={lst:llm-user-prompt}]
-Normalize the following natural-language input into a restricted F* intent module.
-
-Natural-language intent:
-"""<natural-language intent text>"""
-
-<optional repair section>
-Server validation failures from the previous attempt:
-- <diagnostic code>: <diagnostic message> Details: <diagnostic details>
-
-Repair only those failures while preserving the user's stated semantics.
-
-Reminder:
-- Return only the structured response.
-- When parsed, moduleText must contain exactly one F* module using the allowed record shape.
-- Follow the canonical field formatting exactly, especially for `intent_name` and `event_month`.
-- Do not emit provider witness code or additional helper functions.
-- Do not invent unstated facts.
-\end{lstlisting}
+The frozen manifest contains: scenario and inventory identifiers and digests; F*, Z3, .NET, JSON Schema, and OPA versions; generated F* and Rego module hashes; lane outcomes and diagnostics; independent-oracle outcomes; commit-race outcomes; and raw latency samples with median and p95 summaries. Results in a final submission are generated from this manifest rather than transcribed manually. Full prompts, generated modules, policies, negative fixtures, and raw scenario output are repository artifacts so the main paper remains within the ICNP page limit.
 
 \bibliographystyle{IEEEtran}
 \bibliography{icnp2026_submission}
