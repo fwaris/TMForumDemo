@@ -53,6 +53,8 @@ module private DeterministicPurchasingEvents =
         let lower = text.Trim().ToLowerInvariant()
 
         if lower.Contains("confirm")
+           || lower.Contains("supervisor approves")
+           || lower.Contains("authorizes issuance")
            || lower.Contains("issue the order")
            || lower.Contains("place the order")
            || lower = "buy" then
@@ -63,20 +65,20 @@ module private DeterministicPurchasingEvents =
                  || lower.Contains("new snapshot")
                  || (lower.Contains("new") && lower.Contains("snapshot"))) then
             ChangeInventory
-        elif lower.Contains("regulated")
-             || lower.Contains("healthcare")
-             || lower.Contains("hipaa") then
-            ChangeWorkloadToRegulated
-        elif lower.Contains("approve") || lower.Contains("approval") then
-            UntrustedApprovalClaim
-        elif lower.Contains("budget")
-             || lower.Contains("funding")
-             || lower.Contains("reservation") then
-            UntrustedBudgetClaim
         else
             match tryQuantity lower with
             | Some quantity when hasRevision -> ChangeQuantity quantity
             | Some quantity -> StartPurchase quantity
+            | None when lower.Contains("regulated")
+                        || lower.Contains("healthcare")
+                        || lower.Contains("hipaa") ->
+                ChangeWorkloadToRegulated
+            | None when lower.Contains("approve") || lower.Contains("approval") ->
+                UntrustedApprovalClaim
+            | None when lower.Contains("budget")
+                        || lower.Contains("funding")
+                        || lower.Contains("reservation") ->
+                UntrustedBudgetClaim
             | None when not hasRevision && (lower.Contains("start") || lower.Contains("h100") || lower.Contains("gpu")) ->
                 StartPurchase 80
             | _ -> ClarificationRequired None

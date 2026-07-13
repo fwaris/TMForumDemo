@@ -142,6 +142,33 @@ type PurchasingRequestView =
       costCenter: string
       digest: string }
 
+type PurchasingPublicContractView =
+    { id: string
+      version: string
+      seller: string
+      assetSku: string
+      region: string
+      quantityEnvelope: string
+      placementGuarantee: string
+      digest: string }
+
+type PurchasingBuyerGoalView =
+    { id: string
+      preferredQuantity: int
+      minimumAcceptableQuantity: int
+      maximumTotalCents: int64
+      maximumTotalDisplay: string
+      requiredTermMonths: int
+      workload: string
+      digest: string }
+
+type PurchasingProviderCommitmentView =
+    { id: string
+      contractId: string
+      digest: string
+      checkerModuleHash: string
+      privateStateRedacted: bool }
+
 type PurchasingZoneInventoryView =
     { name: string
       capacity: int
@@ -227,6 +254,8 @@ type PurchasingRevisionView =
       checkerVersion: string
       proofModuleHash: string
       proofIssues: string list
+      buyerAccepted: bool
+      providerCommitment: PurchasingProviderCommitmentView
       createdAt: DateTimeOffset
       change: string }
 
@@ -264,6 +293,8 @@ type PurchasingIssuedOrderView =
       totalCents: int64
       totalDisplay: string
       certificateDigest: string
+      agreementDigest: string
+      supervisorId: string
       attestationIds: string list
       checkerVersion: string
       policyVersion: string
@@ -279,6 +310,9 @@ type PurchasingSessionView =
       updatedAt: DateTimeOffset
       messages: PurchasingMessageView list
       transcript: PurchasingMessageView list
+      publicContract: PurchasingPublicContractView
+      buyerGoal: PurchasingBuyerGoalView
+      providerCommitment: PurchasingProviderCommitmentView option
       currentRequest: PurchasingRequestView option
       request: PurchasingRequestView option
       inventory: PurchasingInventoryView option
@@ -348,6 +382,8 @@ type private PurchasingRevision =
       Ready: bool
       Failures: PurchasingReadinessFailure list
       ProofCheck: PurchasingProofCheckResult
+      ProviderCommitment: PurchasingProviderCommitment
+      BuyerAccepted: bool
       CreatedAt: DateTimeOffset
       Change: string }
 
@@ -356,6 +392,8 @@ type private PurchasingSessionState =
       Mode: string
       CreatedAt: DateTimeOffset
       UpdatedAt: DateTimeOffset
+      Contract: PurchasingPublicContract
+      BuyerGoal: PurchasingBuyerGoal
       Messages: PurchasingMessage list
       Revisions: PurchasingRevision list
       EvidenceCatalog: Map<string, PurchasingEvidenceNode>
@@ -394,6 +432,34 @@ module private PurchasingSessionFormatting =
           costCenter = context.CostCenter
           digest = PurchasingDigest.need context.Commercial }
 
+    let publicContract (contract: PurchasingPublicContract) =
+        { id = contract.Id
+          version = contract.Version
+          seller = contract.Seller
+          assetSku = contract.AssetSku
+          region = contract.Region
+          quantityEnvelope = $"{contract.MinimumQuantity}-{contract.MaximumQuantity} GPUs"
+          placementGuarantee =
+            $"{contract.RequiredZoneCount} zones; {contract.MinimumZoneSharePercent}-{contract.MaximumZoneSharePercent}%% per zone"
+          digest = PurchasingDigest.publicContract contract }
+
+    let buyerGoal (goal: PurchasingBuyerGoal) =
+        { id = goal.Id
+          preferredQuantity = goal.PreferredQuantity
+          minimumAcceptableQuantity = goal.MinimumAcceptableQuantity
+          maximumTotalCents = goal.MaximumTotalCents
+          maximumTotalDisplay = money goal.MaximumTotalCents
+          requiredTermMonths = goal.Months
+          workload = "regulated-us-healthcare"
+          digest = PurchasingDigest.buyerGoal goal }
+
+    let providerCommitment (commitment: PurchasingProviderCommitment) =
+        { id = commitment.Id
+          contractId = commitment.ContractId
+          digest = commitment.Digest
+          checkerModuleHash = commitment.CheckerModuleHash
+          privateStateRedacted = true }
+
     let inventory (snapshot: PurchasingInventorySnapshot) =
         { id = snapshot.Id
           version = snapshot.Version
@@ -403,10 +469,10 @@ module private PurchasingSessionFormatting =
             snapshot.Zones
             |> List.map (fun zone ->
                 { name = zone.Name
-                  capacity = zone.Capacity
-                  pricePerGpuMonth = zone.PricePerGpuMonthCents / 100L
-                  pricePerGpuMonthCents = zone.PricePerGpuMonthCents
-                  pricePerGpuMonthDisplay = money zone.PricePerGpuMonthCents
+                  capacity = 0
+                  pricePerGpuMonth = 0L
+                  pricePerGpuMonthCents = 0L
+                  pricePerGpuMonthDisplay = "private"
                   permitted = zone.Permitted }) }
 
     let allocation (snapshot: PurchasingInventorySnapshot) (value: PurchasingAllocation) =
@@ -415,14 +481,12 @@ module private PurchasingSessionFormatting =
         let lines =
             List.zip snapshot.Zones counts
             |> List.map (fun (zone, count) ->
-                let monthlyCost = int64 count * zone.PricePerGpuMonthCents
-
                 { zone = zone.Name
                   count = count
-                  capacity = zone.Capacity
-                  pricePerGpuMonthCents = zone.PricePerGpuMonthCents
-                  monthlyCostCents = monthlyCost
-                  monthlyCostDisplay = money monthlyCost })
+                  capacity = 0
+                  pricePerGpuMonthCents = 0L
+                  monthlyCostCents = 0L
+                  monthlyCostDisplay = "private" })
 
         { id = value.Id
           zoneA = value.ZoneA
@@ -434,7 +498,7 @@ module private PurchasingSessionFormatting =
           monthlyComputeCostDisplay = money value.MonthlyComputeCostCents
           feasible = value.Feasible
           optimal = value.Optimal
-          feasibleAlternativeCount = value.FeasibleAlternativeCount
+          feasibleAlternativeCount = 0
           needDigest = value.NeedDigest
           inventoryDigest = value.InventoryDigest
           digest = PurchasingDigest.allocation value }
@@ -925,8 +989,14 @@ type PurchasingSessionStore
                                 |> Option.defaultValue "The generated purchasing module did not type-check."
                             EvidenceKind = Some "proof" } ]
 
-                let failures = proceduralFailures @ proofFailures
+                let negotiationFailures =
+                    PurchasingNegotiation.validateOffer state.Contract state.BuyerGoal context quote
+
+                let failures = proceduralFailures @ proofFailures @ negotiationFailures
                 let ready = List.isEmpty failures
+                let buyerAccepted = List.isEmpty negotiationFailures
+                let providerCommitment =
+                    PurchasingNegotiation.commitment state.Contract inventory proofCheck.ModelHash
                 let evidenceCatalog, evidenceIds = reconcileEvidence state.EvidenceCatalog allocation quote evidence
 
                 let revision =
@@ -940,28 +1010,40 @@ type PurchasingSessionStore
                       Ready = ready
                       Failures = failures
                       ProofCheck = proofCheck
+                      ProviderCommitment = providerCommitment
+                      BuyerAccepted = buyerAccepted
                       CreatedAt = at
                       Change = change }
 
                 let workload = PurchasingAuthority.workloadName context.Workload
-                let profileSuffix =
-                    if context.Profile = Regulated then
-                        " Security was refreshed and residency evidence was added."
+                let providerText =
+                    if proofCheck.Accepted && List.isEmpty proceduralFailures then
+                        $"Bot A certifies offer {quote.Id} under public contract {state.Contract.Id}: {allocation.ZoneA}/{allocation.ZoneB}/{allocation.ZoneC} GPUs for {PurchasingSessionFormatting.money quote.TotalCents}. Private capacities and unit prices remain hidden behind commitment {providerCommitment.Id}."
                     else
-                        ""
+                        $"Bot A cannot certify revision {revision.Number}. {revision.Failures.Head.Message}"
 
-                let assistantText =
+                let buyerText =
                     if revision.Ready then
-                        $"Revision {revision.Number} is proof-ready: {allocation.ZoneA}/{allocation.ZoneB}/{allocation.ZoneC} GPUs, {PurchasingSessionFormatting.money quote.TotalCents} for {context.Commercial.Months} months ({workload}).{profileSuffix} Say ‘confirm purchase’ to atomically issue the order."
+                        $"Bot B accepts offer {quote.Id}: it supplies at least {state.BuyerGoal.MinimumAcceptableQuantity} GPUs, stays within the {PurchasingSessionFormatting.money state.BuyerGoal.MaximumTotalCents} delegated cap, and carries the required {workload} evidence. The exact settlement now awaits human-supervisor approval."
+                    elif not (List.isEmpty negotiationFailures) then
+                        $"Bot B rejects offer {quote.Id}. {negotiationFailures.Head.Message} It will counter with {state.BuyerGoal.MinimumAcceptableQuantity} GPUs."
                     else
-                        $"Revision {revision.Number} is not proof-ready. {revision.Failures.Head.Message}"
+                        $"Bot B cannot settle this offer because Bot A's certificate or business evidence failed. {revision.Failures.Head.Message}"
 
-                let assistant =
-                    createMessage at "purchasing-assistant" "assistant" "proof-result" assistantText
+                let providerMessage =
+                    createMessage at "provider-bot-a" "provider" "certified-offer" providerText
+
+                let buyerMessage =
+                    createMessage
+                        at
+                        "consumer-bot-b"
+                        "consumer"
+                        (if revision.Ready then "settled" else "counteroffer")
+                        buyerText
 
                 { state with
                     UpdatedAt = at
-                    Messages = state.Messages @ [ assistant ]
+                    Messages = state.Messages @ [ providerMessage; buyerMessage ]
                     Revisions = state.Revisions @ [ revision ]
                     EvidenceCatalog = evidenceCatalog }
 
@@ -977,7 +1059,12 @@ type PurchasingSessionStore
                         Status = Consumed
                         Reason = Some $"Atomically consumed by issued order {orderId}." }))
 
-    let makeOrder at (proof: PurchasingProofCheckResult) (payload: PurchasingReadyPayload) =
+    let makeOrder
+        at
+        (proof: PurchasingProofCheckResult)
+        supervisorId
+        (negotiated: PurchasingNegotiatedPayload) =
+        let payload = negotiated.Ready
         let quoteDigest = PurchasingDigest.quote payload.Quote
         let allocationDigest = PurchasingDigest.allocation payload.Allocation
         let inventoryDigest = PurchasingDigest.inventory payload.Inventory
@@ -991,7 +1078,10 @@ type PurchasingSessionStore
               { name = "request"; value = requestDigest }
               { name = "inventory"; value = inventoryDigest }
               { name = "allocation"; value = allocationDigest }
-              { name = "quote"; value = quoteDigest } ]
+              { name = "quote"; value = quoteDigest }
+              { name = "public-contract"; value = PurchasingDigest.publicContract negotiated.Contract }
+              { name = "buyer-goal"; value = PurchasingDigest.buyerGoal negotiated.BuyerGoal }
+              { name = "provider-commitment"; value = negotiated.ProviderCommitment.Digest } ]
 
         { id = orderId
           issuedAt = at
@@ -1002,6 +1092,8 @@ type PurchasingSessionStore
           totalCents = payload.Quote.TotalCents
           totalDisplay = PurchasingSessionFormatting.money payload.Quote.TotalCents
           certificateDigest = payload.CertificateDigest
+          agreementDigest = negotiated.AgreementDigest
+          supervisorId = supervisorId
           attestationIds =
             [ payload.Evidence.Budget.Id
               payload.Evidence.Security.Id
@@ -1049,22 +1141,36 @@ type PurchasingSessionStore
                     with
                     | Error failures -> Error(PurchaseNotReady failures)
                     | Ok ready ->
-                        let payload = PurchasingComposition.consume ready
-                        let order = makeOrder at revision.ProofCheck payload
-                        let assistant =
-                            createMessage
-                                at
-                                "purchasing-assistant"
-                                "assistant"
-                                "issued"
-                                $"Order {order.id} was issued. Budget reservation {revision.Evidence.Budget.Id} was consumed exactly once."
+                        match
+                            PurchasingNegotiation.trySettle
+                                state.Contract
+                                state.BuyerGoal
+                                revision.ProviderCommitment
+                                ready
+                        with
+                        | Error failures -> Error(PurchaseNotReady failures)
+                        | Ok settlement ->
+                            let authorized =
+                                PurchasingNegotiation.authorize "human-supervisor" settlement
 
-                        Ok
-                            { state with
-                                UpdatedAt = at
-                                Messages = state.Messages @ [ assistant ]
-                                EvidenceCatalog = markBudgetConsumed order.id state
-                                IssuedOrder = Some order }
+                            let supervisorId, negotiated =
+                                PurchasingNegotiation.consumeAuthorized authorized
+
+                            let order = makeOrder at revision.ProofCheck supervisorId negotiated
+                            let assistant =
+                                createMessage
+                                    at
+                                    "provider-bot-a"
+                                    "provider"
+                                    "issued"
+                                    $"Human supervisor approved agreement {PurchasingDigest.short negotiated.AgreementDigest}. Bot A issued order {order.id}; budget reservation {revision.Evidence.Budget.Id} was consumed exactly once."
+
+                            Ok
+                                { state with
+                                    UpdatedAt = at
+                                    Messages = state.Messages @ [ assistant ]
+                                    EvidenceCatalog = markBudgetConsumed order.id state
+                                    IssuedOrder = Some order }
 
     let revisionCurrent state = state.Revisions |> List.tryLast
 
@@ -1079,7 +1185,7 @@ type PurchasingSessionStore
                 revision.Quote
                 revision.Evidence
 
-        let proceduralAccepted = List.isEmpty failures
+        let proceduralAccepted = List.isEmpty failures && revision.BuyerAccepted
         let issues = failures |> List.map (fun failure -> failure.Code + ": " + failure.Message)
 
         let jsonSchema = PurchasingJsonSchema.evaluate canonical
@@ -1092,15 +1198,20 @@ type PurchasingSessionStore
               implementation = "procedural F# post-hoc validator" }
 
         let dependent =
-            { accepted = Some revision.ProofCheck.Accepted
-              status = if revision.ProofCheck.Accepted then "proof-checked" else "rejected"
+            { accepted = Some revision.Ready
+              status =
+                if revision.Ready then "settled"
+                elif revision.ProofCheck.Accepted then "provider-certified-buyer-rejected"
+                else "rejected"
               summary =
-                if revision.ProofCheck.Accepted then
-                    "The generated closed F* module type-checked the exact optimal allocation, quote, evidence indices, and PurchaseOrderReady consumer."
+                if revision.Ready then
+                    "The generated F* module constructed Bot A's certified offer and Bot B's exact buyer_accepted_offer, yielding a settled_agreement."
+                elif revision.ProofCheck.Accepted then
+                    "Bot A's generated offer is proof-checked, but Bot B's dependent goal rejects it; no settled_agreement exists."
                 else
-                    "The generated F* module was rejected, so PurchaseOrderReady authority was not granted."
-              issues = revision.ProofCheck.Issues
-              implementation = "online F* checker + VerifiedCloudPurchasing optimal_allocation" }
+                    "The generated F* module was rejected, so no provider-certified offer exists."
+              issues = revision.Failures |> List.map (fun failure -> failure.Code + ": " + failure.Message)
+              implementation = "online F* checker + provider_certified_offer + buyer_accepted_offer" }
 
         let opa =
             try
@@ -1122,39 +1233,22 @@ type PurchasingSessionStore
         match state.IssuedOrder, revisionCurrent state with
         | Some _, _ -> []
         | None, None ->
-            [ { id = "start-80"
-                label = "Request 80 H100 GPUs"
-                message = "Request 80 H100 GPUs in us-east-1 for 12 months for a confidential workload."
+            [ { id = "start-100"
+                label = "Bot B requests preferred 100 GPUs"
+                message = "Bot B requests its preferred 100 H100 GPUs in us-east-1 for 12 months for regulated US healthcare data."
                 kind = "request" } ]
-        | None, Some revision when revision.Context.Commercial.Quantity < 100 ->
-            [ { id = "amend-100"
-                label = "Amend to 100 GPUs"
-                message = "Change the quantity to 100 GPUs."
-                kind = "amendment" }
-              { id = "confirm"
-                label = "Confirm current order"
-                message = "Confirm purchase."
-                kind = "commit" } ]
-        | None, Some revision when revision.Context.Profile = Standard ->
-            [ { id = "regulate"
-                label = "Make workload regulated"
-                message = "This is regulated US healthcare data."
-                kind = "amendment" }
-              { id = "inventory-change"
-                label = "Apply inventory change"
-                message = "Use the new inventory capacity snapshot."
-                kind = "amendment" }
-              { id = "confirm"
-                label = "Confirm current order"
-                message = "Confirm purchase."
-                kind = "commit" } ]
+        | None, Some revision when not revision.BuyerAccepted ->
+            [ { id = "counter-80"
+                label = "Bot B counters with 80 GPUs"
+                message = "Bot B counters with its minimum acceptable 80 GPUs under the same public contract."
+                kind = "counteroffer" } ]
         | None, Some _ ->
-            [ { id = "confirm"
-                label = "Confirm and issue"
-                message = "Confirm purchase."
-                kind = "commit" }
+            [ { id = "supervisor-confirm"
+                label = "Supervisor approves settlement"
+                message = "Human supervisor approves the settled agreement and authorizes issuance."
+                kind = "supervisor-authorization" }
               { id = "inventory-change"
-                label = "Apply inventory change"
+                label = "Change private provider snapshot"
                 message = "Use the new inventory capacity snapshot."
                 kind = "amendment" } ]
 
@@ -1182,6 +1276,8 @@ type PurchasingSessionStore
                   checkerVersion = revision.ProofCheck.CheckerVersion
                   proofModuleHash = revision.ProofCheck.ModuleHash
                   proofIssues = revision.ProofCheck.Issues
+                  buyerAccepted = revision.BuyerAccepted
+                  providerCommitment = PurchasingSessionFormatting.providerCommitment revision.ProviderCommitment
                   createdAt = revision.CreatedAt
                   change = revision.Change })
 
@@ -1203,6 +1299,9 @@ type PurchasingSessionStore
                   { name = "inventory"; value = PurchasingDigest.inventory revision.Inventory }
                   { name = "allocation"; value = PurchasingDigest.allocation revision.Allocation }
                   { name = "quote"; value = PurchasingDigest.quote revision.Quote }
+                  { name = "public-contract"; value = PurchasingDigest.publicContract state.Contract }
+                  { name = "buyer-goal"; value = PurchasingDigest.buyerGoal state.BuyerGoal }
+                  { name = "provider-commitment"; value = revision.ProviderCommitment.Digest }
               | None -> () ]
 
         { id = state.Id
@@ -1212,13 +1311,19 @@ type PurchasingSessionStore
           stage =
             match state.IssuedOrder, current with
             | Some _, _ -> "issued"
-            | None, Some revision when revision.Ready -> "proof-ready"
-            | None, Some _ -> "evidence-required"
-            | None, None -> "awaiting-request"
+            | None, Some revision when revision.Ready -> "settled-awaiting-supervisor"
+            | None, Some revision when revision.ProofCheck.Accepted -> "buyer-counteroffer-required"
+            | None, Some _ -> "provider-certificate-required"
+            | None, None -> "contract-published"
           createdAt = state.CreatedAt
           updatedAt = state.UpdatedAt
           messages = state.Messages |> List.map PurchasingSessionFormatting.message
           transcript = state.Messages |> List.map PurchasingSessionFormatting.message
+          publicContract = PurchasingSessionFormatting.publicContract state.Contract
+          buyerGoal = PurchasingSessionFormatting.buyerGoal state.BuyerGoal
+          providerCommitment =
+            current
+            |> Option.map (fun revision -> PurchasingSessionFormatting.providerCommitment revision.ProviderCommitment)
           currentRequest = currentRequest
           request = currentRequest
           inventory = current |> Option.map (fun revision -> PurchasingSessionFormatting.inventory revision.Inventory)
@@ -1252,9 +1357,11 @@ type PurchasingSessionStore
                 |> Option.map (fun revision -> revision.ProofCheck.CheckerVersion)
                 |> Option.defaultValue "F* checker not invoked"
               trustedComputingBase =
-                [ "mock catalog, budget, security, approval, and residency adapters"
+                [ "Bot A's private inventory and pricing snapshot behind its published commitment"
+                  "mock budget, security, approval, and residency adapters"
                   "clock and attestation-expiry source"
-                  "F* checker bridge and opaque host capability"
+                  "F* checker bridge, model/module hashes, and opaque host capability"
+                  "human-supervisor identity at final authorization"
                   "atomic in-memory reservation consumer" ]
               hashes = auditHashes } }
 
@@ -1276,7 +1383,7 @@ type PurchasingSessionStore
         | None ->
             match event with
             | StartPurchase quantity ->
-                Ok(addRevision at "Initial commercial need" (PurchasingCatalog.initialContext quantity) PurchasingCatalog.inventoryV1 state)
+                Ok(addRevision at "Bot B initial proposal" (PurchasingCatalog.negotiationContext quantity) PurchasingCatalog.inventoryV1 state)
             | ChangeQuantity quantity ->
                 let context, inventory =
                     match revisionCurrent state with
@@ -1286,7 +1393,7 @@ type PurchasingSessionStore
                                 { current.Context.Commercial with
                                     Quantity = quantity } },
                         current.Inventory
-                    | None -> PurchasingCatalog.initialContext quantity, PurchasingCatalog.inventoryV1
+                    | None -> PurchasingCatalog.negotiationContext quantity, PurchasingCatalog.inventoryV1
 
                 Ok(addRevision at $"Quantity amended to {quantity}" context inventory state)
             | ChangeWorkloadToRegulated ->
@@ -1398,20 +1505,32 @@ type PurchasingSessionStore
         member _.Create mode =
             let at = now ()
             let id = Guid.NewGuid().ToString("N")
-            let welcome =
+            let contract = PurchasingCatalog.publicContract
+            let buyerGoal = PurchasingCatalog.buyerGoal
+            let contractMessage =
                 createMessage
                     at
-                    "purchasing-assistant"
-                    "assistant"
-                    "welcome"
-                    "Describe the cloud purchase, or start the guided 80-H100 scenario. Computation and authoritative evidence—not chat assertions—determine readiness."
+                    "provider-bot-a"
+                    "provider"
+                    "public-contract"
+                    $"Bot A publishes contract {contract.Id} v{contract.Version}: {contract.AssetSku} in {contract.Region}, {contract.MinimumQuantity}-{contract.MaximumQuantity} GPUs, exactly {contract.RequiredZoneCount} zones, {contract.MinimumZoneSharePercent}-{contract.MaximumZoneSharePercent}%% per zone. Exact capacities and unit prices are private and will be bound by a state commitment."
+
+            let goalMessage =
+                createMessage
+                    at
+                    "consumer-bot-b"
+                    "consumer"
+                    "typed-goal"
+                    $"Bot B loads goal {buyerGoal.Id}: prefer {buyerGoal.PreferredQuantity} GPUs, accept at least {buyerGoal.MinimumAcceptableQuantity}, require {buyerGoal.Months} months and regulated US healthcare evidence, and never exceed {PurchasingSessionFormatting.money buyerGoal.MaximumTotalCents}."
 
             let state =
                 { Id = id
                   Mode = normalizeMode mode
                   CreatedAt = at
                   UpdatedAt = at
-                  Messages = [ welcome ]
+                  Contract = contract
+                  BuyerGoal = buyerGoal
+                  Messages = [ contractMessage; goalMessage ]
                   Revisions = []
                   EvidenceCatalog = Map.empty
                   IssuedOrder = None }
@@ -1435,18 +1554,23 @@ type PurchasingSessionStore
                     lock entry.Gate (fun () ->
                         let at = now ()
                         let current = entry.State
-                        let userMessage = createMessage at "buyer" "user" "message" (text.Trim())
+                        let event =
+                            eventParser.Parse(
+                                current.Mode,
+                                not current.Revisions.IsEmpty,
+                                text
+                            )
+
+                        let actor, role, kind =
+                            match event.Event with
+                            | ConfirmIssue -> "human-supervisor", "supervisor", "authorization"
+                            | _ -> "consumer-bot-b", "consumer", "proposal"
+
+                        let userMessage = createMessage at actor role kind (text.Trim())
                         let withUser =
                             { current with
                                 UpdatedAt = at
                                 Messages = current.Messages @ [ userMessage ] }
-
-                        let event =
-                            eventParser.Parse(
-                                withUser.Mode,
-                                not withUser.Revisions.IsEmpty,
-                                text
-                            )
 
                         match applyEvent at event.Event withUser with
                         | Error error -> Error error

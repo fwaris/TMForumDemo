@@ -240,6 +240,8 @@ type PurchasingProofCheckerTests() =
         Assert.Contains("optimal_allocation need inventory", result.GeneratedModule)
         Assert.Contains($"compute_term_cents = {quote.ComputeTermCostCents}", result.GeneratedModule)
         Assert.Contains("residency = None", result.GeneratedModule)
+        Assert.Contains("provider_certified_offer public_contract", result.GeneratedModule)
+        Assert.Contains("buyer_accepted_offer buyer_goal", result.GeneratedModule)
         Assert.Contains("F*", result.CheckerVersion)
         Assert.Equal(PurchasingDigest.sha256 result.GeneratedModule, result.ModuleHash)
 
@@ -259,6 +261,7 @@ type PurchasingProofCheckerTests() =
         Assert.True(result.Accepted, String.concat Environment.NewLine result.Issues + Environment.NewLine + result.CheckerOutput)
         Assert.Contains("residency = Some residency_attestation", result.GeneratedModule)
         Assert.Contains(evidence.Residency.Value.Id, result.GeneratedModule)
+        Assert.Contains("buyer_rejection_is_typed", result.GeneratedModule)
 
     [<Fact>]
     member _.``real FStar checker rejects a forged quote total``() =
@@ -340,40 +343,54 @@ type PurchasingSessionTests() =
         | value -> failwithf "Rejected proof unexpectedly reached commit: %A" value
 
     [<Fact>]
-    member _.``guided conversation reuses only exactly indexed evidence``() =
+    member _.``two bots reject the preferred offer and settle on the typed fallback``() =
         let _, store = PurchasingTestHelpers.store ()
         let created = store.Create(Some "guided")
-        let first = PurchasingTestHelpers.initial store created
-        let firstSecurity = first.evidence |> List.find (fun node -> node.kind = "security")
+        let preferred =
+            PurchasingTestHelpers.message
+                "Bot B requests its preferred 100 H100 GPUs in us-east-1 for 12 months for regulated US healthcare data."
+                created
+                store
+        let preferredSecurity = preferred.evidence |> List.find (fun node -> node.kind = "security")
 
-        Assert.Equal(1, first.revision)
-        Assert.Equal<int list>([ 16; 34; 30 ], [ (PurchasingTestHelpers.allocation first).zoneA; (PurchasingTestHelpers.allocation first).zoneB; (PurchasingTestHelpers.allocation first).zoneC ])
-        Assert.True(first.ready)
-        Assert.Equal(Some true, first.comparisons.Value.jsonSchema.accepted)
-        Assert.Contains("JsonSchema.Net", first.comparisons.Value.jsonSchema.implementation)
+        Assert.Equal("nimbus-h100-public-v1", preferred.publicContract.id)
+        Assert.Equal(100, preferred.buyerGoal.preferredQuantity)
+        Assert.Equal(80, preferred.buyerGoal.minimumAcceptableQuantity)
+        Assert.Equal(80_000_000L, preferred.buyerGoal.maximumTotalCents)
+        Assert.Equal(1, preferred.revision)
+        Assert.Equal<int list>([ 20; 50; 30 ], [ (PurchasingTestHelpers.allocation preferred).zoneA; (PurchasingTestHelpers.allocation preferred).zoneB; (PurchasingTestHelpers.allocation preferred).zoneC ])
+        Assert.False(preferred.ready)
+        Assert.True(preferred.revisions.Head.proofAccepted)
+        Assert.False(preferred.revisions.Head.buyerAccepted)
+        Assert.Equal("buyer-counteroffer-required", preferred.stage)
+        Assert.Contains("delegated", preferred.nextMissingObligation.Value)
+        Assert.True(preferred.providerCommitment.Value.privateStateRedacted)
+        Assert.All(preferred.inventory.Value.zones, fun zone ->
+            Assert.Equal(0, zone.capacity)
+            Assert.Equal(0L, zone.pricePerGpuMonthCents))
+        Assert.All((PurchasingTestHelpers.allocation preferred).lines, fun line ->
+            Assert.Equal(0, line.capacity)
+            Assert.Equal(0L, line.pricePerGpuMonthCents))
 
-        let amended = PurchasingTestHelpers.message "Change the quantity to 100 GPUs." first store
-        let amendedSecurity = amended.evidence |> List.find (fun node -> node.id = firstSecurity.id)
+        let settled =
+            PurchasingTestHelpers.message
+                "Bot B counters with its minimum acceptable 80 GPUs under the same public contract."
+                preferred
+                store
+        let settledSecurity = settled.evidence |> List.find (fun node -> node.id = preferredSecurity.id)
 
-        Assert.Equal(2, amended.revision)
-        Assert.Equal("reused", amendedSecurity.status)
-        Assert.Contains(amended.evidence, fun node -> node.kind = "allocation" && node.status = "invalidated")
-        Assert.Contains(amended.evidence, fun node -> node.kind = "budget" && node.status = "invalidated")
-        Assert.Contains(amended.evidence, fun node -> node.kind = "approval" && node.status = "invalidated")
-
-        let allocationBeforeRegulation = (PurchasingTestHelpers.allocation amended).id
-        let quoteBeforeRegulation = (PurchasingTestHelpers.quote amended).id
-        let regulated = PurchasingTestHelpers.message "This is regulated US healthcare data." amended store
-
-        Assert.Equal(3, regulated.revision)
-        Assert.Equal(allocationBeforeRegulation, (PurchasingTestHelpers.allocation regulated).id)
-        Assert.Equal(quoteBeforeRegulation, (PurchasingTestHelpers.quote regulated).id)
-        Assert.Contains(regulated.evidence, fun node -> node.kind = "allocation" && node.id = allocationBeforeRegulation && node.status = "reused")
-        Assert.Contains(regulated.evidence, fun node -> node.kind = "budget" && node.status = "reused")
-        Assert.Contains(regulated.evidence, fun node -> node.kind = "approval" && node.status = "reused")
-        Assert.Contains(regulated.evidence, fun node -> node.kind = "security" && node.id = firstSecurity.id && node.status = "invalidated")
-        Assert.Contains(regulated.evidence, fun node -> node.kind = "residency" && node.status = "active")
-        Assert.True(regulated.ready)
+        Assert.Equal(2, settled.revision)
+        Assert.Equal<int list>([ 16; 34; 30 ], [ (PurchasingTestHelpers.allocation settled).zoneA; (PurchasingTestHelpers.allocation settled).zoneB; (PurchasingTestHelpers.allocation settled).zoneC ])
+        Assert.Equal("reused", settledSecurity.status)
+        Assert.Contains(settled.evidence, fun node -> node.kind = "residency" && node.status = "reused")
+        Assert.Contains(settled.evidence, fun node -> node.kind = "allocation" && node.status = "invalidated")
+        Assert.Contains(settled.evidence, fun node -> node.kind = "budget" && node.status = "invalidated")
+        Assert.Contains(settled.evidence, fun node -> node.kind = "approval" && node.status = "invalidated")
+        Assert.True(settled.ready)
+        Assert.True(settled.revisions |> List.last |> fun revision -> revision.buyerAccepted)
+        Assert.Equal("settled-awaiting-supervisor", settled.stage)
+        Assert.Contains(settled.transcript, fun message -> message.actor = "provider-bot-a" && message.kind = "certified-offer")
+        Assert.Contains(settled.transcript, fun message -> message.actor = "consumer-bot-b" && message.kind = "settled")
 
     [<Fact>]
     member _.``inventory revision invalidates allocation quote budget and approval``() =
@@ -381,12 +398,14 @@ type PurchasingSessionTests() =
         let initial = store.Create None |> PurchasingTestHelpers.initial store
         let previousAllocation = (PurchasingTestHelpers.allocation initial).id
         let previousSecurity = initial.evidence |> List.find (fun node -> node.kind = "security")
+        let previousCommitment = initial.providerCommitment.Value.digest
 
         let changed = PurchasingTestHelpers.message "Use the new inventory capacity snapshot." initial store
         let nextAllocation = PurchasingTestHelpers.allocation changed
 
         Assert.Equal(2, changed.inventory |> Option.get |> fun inventory -> inventory.version)
         Assert.NotEqual<string>(previousAllocation, nextAllocation.id)
+        Assert.NotEqual<string>(previousCommitment, changed.providerCommitment.Value.digest)
         Assert.Equal<int list>([ 20; 40; 20 ], [ nextAllocation.zoneA; nextAllocation.zoneB; nextAllocation.zoneC ])
         Assert.Contains(changed.evidence, fun node -> node.id = previousAllocation && node.status = "invalidated")
         Assert.Contains(changed.evidence, fun node -> node.id = previousSecurity.id && node.status = "reused")
@@ -439,17 +458,19 @@ type PurchasingSessionTests() =
         Assert.Single(alreadyIssued |> Array.distinct) |> ignore
 
     [<Fact>]
-    member _.``full offline guided path issues regulated amended order``() =
+    member _.``full offline bot negotiation requires supervisor authorization``() =
         let _, store = PurchasingTestHelpers.store ()
-        let initial = store.Create None |> PurchasingTestHelpers.initial store
-        let amended = PurchasingTestHelpers.message "Change the quantity to 100 GPUs." initial store
-        let regulated = PurchasingTestHelpers.message "This is regulated US healthcare data." amended store
-        let issued = PurchasingTestHelpers.message "Confirm purchase." regulated store
+        let created = store.Create None
+        let preferred = PurchasingTestHelpers.message "Request 100 H100 GPUs for regulated healthcare." created store
+        let settled = PurchasingTestHelpers.message "Counter with 80 H100 GPUs." preferred store
+        let issued = PurchasingTestHelpers.message "Human supervisor approves and confirms purchase." settled store
 
         Assert.Equal("issued", issued.stage)
         Assert.True(issued.issuedOrder.IsSome)
-        Assert.Equal(98_184_000L, issued.issuedOrder.Value.totalCents)
+        Assert.Equal(78_417_600L, issued.issuedOrder.Value.totalCents)
         Assert.Equal(4, issued.issuedOrder.Value.attestationIds.Length)
+        Assert.Equal("human-supervisor", issued.issuedOrder.Value.supervisorId)
+        Assert.NotEmpty(issued.issuedOrder.Value.agreementDigest)
         Assert.Contains(issued.issuedOrder.Value.moduleHashes, fun hash -> hash.name = "fstar-model" && hash.value <> "missing")
         Assert.Contains(issued.issuedOrder.Value.moduleHashes, fun hash -> hash.name = "opa-policy" && hash.value <> "missing")
         Assert.Contains(issued.issuedOrder.Value.moduleHashes, fun hash -> hash.name = "json-schema" && hash.value <> "missing")

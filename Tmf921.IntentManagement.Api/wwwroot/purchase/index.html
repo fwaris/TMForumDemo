@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A guided cloud purchase whose allocation, price, and evidence are checked with dependent types.">
-  <title>Verified Cloud Purchase</title>
+  <meta name="description" content="Two bots negotiate a cloud purchase through public dependent contracts and proof-carrying offers.">
+  <title>Proof-Checked Bot Negotiation</title>
   <link rel="stylesheet" href="/purchase/styles.css">
 </head>
 <body>
@@ -25,18 +25,18 @@
   <main class="page-shell">
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Verified computation · dependent evidence</p>
-        <h1>A purchase order you cannot construct by accident.</h1>
+        <p class="eyebrow">Bilateral contracts · proof-carrying offers</p>
+        <h1>Two bots negotiate. Types decide what can settle.</h1>
         <p class="lede">
-          Negotiate cloud capacity in ordinary language. The system computes the least-cost resilient
-          allocation, derives every price, and permits issuance only when evidence for this exact revision composes.
+          Seller Bot A publishes a loose public contract and keeps exact inventory private. Consumer Bot B
+          applies independently typed goals. Only their exact settled agreement can reach human authorization.
         </p>
       </div>
       <div class="hero-proof" aria-label="Core dependent type signature">
         <span class="proof-kicker">Authoritative boundary</span>
-        <code>compose_ready request inventory allocation quote evidence</code>
+        <code>settle public_contract certified_offer buyer_goal</code>
         <span class="proof-arrow">→</span>
-        <strong>PurchaseOrderReady</strong>
+        <strong>SettledAgreement</strong>
       </div>
     </section>
 
@@ -53,8 +53,8 @@
       <section class="chat-panel panel" aria-labelledby="chat-heading">
         <header class="panel-header">
           <div>
-            <p class="panel-kicker">Guided conversation</p>
-            <h2 id="chat-heading">Purchase dialogue</h2>
+            <p class="panel-kicker">Bot-to-bot protocol</p>
+            <h2 id="chat-heading">Negotiation transcript</h2>
           </div>
           <button class="mode-pill" id="mode-toggle" type="button" title="Toggle between deterministic guided parsing and optional live language parsing">Offline parser</button>
         </header>
@@ -69,23 +69,29 @@
         </div>
 
         <form id="message-form" class="message-form">
-          <label class="sr-only" for="message-input">Message the purchasing agent</label>
-          <textarea id="message-input" rows="2" placeholder="Or phrase the next change in your own words…"></textarea>
+          <label class="sr-only" for="message-input">Send the next negotiation turn</label>
+          <textarea id="message-input" rows="2" placeholder="Or phrase Bot B's counteroffer or supervisor decision…"></textarea>
           <button id="send-button" type="submit">Send</button>
         </form>
-        <p class="trust-note">Buyer statements remain claims. Budget, security, approval, and residency evidence comes only from authoritative adapters.</p>
+        <p class="trust-note">Bot A's hidden state is committed, not disclosed. Bot B cannot create seller attestations, and neither bot can replace the human supervisor.</p>
       </section>
 
       <section class="proof-panel panel" aria-labelledby="proof-heading">
         <header class="panel-header proof-header">
           <div>
-            <p class="panel-kicker">Current immutable revision</p>
-            <h2 id="proof-heading">Proof workspace</h2>
+            <p class="panel-kicker">Current bilateral revision</p>
+            <h2 id="proof-heading">Contract workspace</h2>
           </div>
           <span class="readiness-badge waiting" id="readiness-badge">Collecting evidence</span>
         </header>
 
-        <section class="request-ribbon" id="request-ribbon" aria-label="Current purchase request">
+        <section class="negotiation-ribbon" id="negotiation-ribbon" aria-label="Public contract, buyer goal, and provider commitment">
+          <div><span>Bot A public contract</span><strong id="contract-summary">Loading…</strong></div>
+          <div><span>Bot B typed goal</span><strong id="goal-summary">Loading…</strong></div>
+          <div><span>Private-state commitment</span><strong id="commitment-summary">Pending offer</strong></div>
+        </section>
+
+        <section class="request-ribbon" id="request-ribbon" aria-label="Current offer request">
           <div><span>Asset</span><strong>—</strong></div>
           <div><span>Quantity</span><strong>—</strong></div>
           <div><span>Term</span><strong>—</strong></div>
@@ -97,8 +103,8 @@
           <section class="proof-card allocation-card">
             <div class="card-title-row">
               <div>
-                <p class="card-kicker">Computed witness</p>
-                <h3>Cost-minimal allocation</h3>
+                <p class="card-kicker">Certified over committed state</p>
+                <h3>Public allocation guarantee</h3>
               </div>
               <span class="mini-status" id="allocation-status">Waiting</span>
             </div>

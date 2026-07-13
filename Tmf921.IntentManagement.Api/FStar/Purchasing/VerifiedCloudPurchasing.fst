@@ -377,6 +377,94 @@ let make_quote
     discount_cents = discount_amount n inv a;
     total_term_cents = total_term_cost n inv a }
 
+(* Public bilateral contract.  The seller deliberately exposes only the
+ * externally meaningful envelope.  Exact capacities and per-zone prices stay
+ * in inventory_snapshot and are represented publicly by a commitment. *)
+
+type public_contract = {
+  contract_id:string;
+  contract_version:string;
+  seller:string;
+  supported_asset_sku:string;
+  supported_region:cloud_region;
+  minimum_quantity:nat;
+  maximum_quantity:nat;
+  required_zone_count:nat;
+  minimum_zone_share_percent:nat;
+  maximum_zone_share_percent:nat
+}
+
+let contract_covers
+  (c:public_contract)
+  (n:commercial_need)
+  : bool =
+  n.asset_sku = c.supported_asset_sku &&
+  n.requested_region = c.supported_region &&
+  n.quantity >= c.minimum_quantity &&
+  n.quantity <= c.maximum_quantity &&
+  c.required_zone_count = 3 &&
+  c.minimum_zone_share_percent = 20 &&
+  c.maximum_zone_share_percent = 50
+
+type buyer_goal = {
+  goal_id:string;
+  required_asset_sku:string;
+  required_region:cloud_region;
+  preferred_quantity:nat;
+  minimum_acceptable_quantity:nat;
+  required_term_months:nat;
+  maximum_total_cents:nat
+}
+
+type exact_string (expected:string) = value:string{ value = expected }
+
+type provider_state_commitment
+  (c:public_contract)
+  (inv:inventory_snapshot) = {
+  commitment_id:string;
+  committed_contract_id:exact_string c.contract_id;
+  committed_snapshot_id:exact_string inv.snapshot_id;
+  commitment_digest:string;
+  checker_module_hash:string
+}
+
+type provider_certified_offer
+  (c:public_contract)
+  (n:commercial_need)
+  (inv:inventory_snapshot)
+  (a:optimal_allocation n inv)
+  (q:checked_quote n inv a) = {
+  state_commitment:provider_state_commitment c inv;
+  public_contract_binding:squash (contract_covers c n);
+  feasibility_and_optimality:squash (
+    forall (other:allocation n inv).
+      monthly_compute_cost inv a <= monthly_compute_cost inv other)
+}
+
+let buyer_accepts
+  (g:buyer_goal)
+  (n:commercial_need)
+  (#inv:inventory_snapshot)
+  (#a:optimal_allocation n inv)
+  (q:checked_quote n inv a)
+  : bool =
+  n.asset_sku = g.required_asset_sku &&
+  n.requested_region = g.required_region &&
+  n.quantity >= g.minimum_acceptable_quantity &&
+  n.quantity <= g.preferred_quantity &&
+  n.term_months = g.required_term_months &&
+  q.total_term_cents <= g.maximum_total_cents
+
+type buyer_accepted_offer
+  (g:buyer_goal)
+  (c:public_contract)
+  (n:commercial_need)
+  (inv:inventory_snapshot)
+  (a:optimal_allocation n inv)
+  (q:checked_quote n inv a)
+  (offer:provider_certified_offer c n inv a q) =
+  squash (buyer_accepts g n q)
+
 (* Exact-input authoritative evidence. *)
 
 type asserted_true = b:bool{ b = true }
@@ -520,3 +608,65 @@ let compose_ready p r inv a q e =
   { checked_evidence = e;
     checked_total_cents = q.total_term_cents;
     ready_for_atomic_commit = true }
+
+(* A seller-certified offer and a buyer acceptance become one exact agreement.
+ * A human or supervisory principal remains a separate, final authority. *)
+
+type settled_agreement
+  (g:buyer_goal)
+  (c:public_contract)
+  (p:purchase_profile)
+  (r:purchase_context)
+  (inv:inventory_snapshot)
+  (a:optimal_allocation r.commercial inv)
+  (q:checked_quote r.commercial inv a)
+  (offer:provider_certified_offer c r.commercial inv a q) = {
+  seller_offer:provider_certified_offer c r.commercial inv a q;
+  buyer_acceptance:buyer_accepted_offer g c r.commercial inv a q offer;
+  business_ready:purchase_order_ready p r inv a q
+}
+
+val settle :
+  g:buyer_goal ->
+  c:public_contract ->
+  p:purchase_profile ->
+  r:purchase_context ->
+  inv:inventory_snapshot ->
+  a:optimal_allocation r.commercial inv ->
+  q:checked_quote r.commercial inv a ->
+  offer:provider_certified_offer c r.commercial inv a q ->
+  acceptance:buyer_accepted_offer g c r.commercial inv a q offer ->
+  ready:purchase_order_ready p r inv a q ->
+  Tot (settled_agreement g c p r inv a q offer)
+
+let settle g c p r inv a q offer acceptance ready =
+  { seller_offer = offer;
+    buyer_acceptance = acceptance;
+    business_ready = ready }
+
+type supervisor_authorization
+  (#g:buyer_goal)
+  (#c:public_contract)
+  (#p:purchase_profile)
+  (#r:purchase_context)
+  (#inv:inventory_snapshot)
+  (#a:optimal_allocation r.commercial inv)
+  (#q:checked_quote r.commercial inv a)
+  (#offer:provider_certified_offer c r.commercial inv a q)
+  (agreement:settled_agreement g c p r inv a q offer) = {
+  supervisor_id:string;
+  approved_settlement:asserted_true
+}
+
+type executable_agreement
+  (g:buyer_goal)
+  (c:public_contract)
+  (p:purchase_profile)
+  (r:purchase_context)
+  (inv:inventory_snapshot)
+  (a:optimal_allocation r.commercial inv)
+  (q:checked_quote r.commercial inv a)
+  (offer:provider_certified_offer c r.commercial inv a q) = {
+  settlement:settled_agreement g c p r inv a q offer;
+  supervisor:supervisor_authorization settlement
+}

@@ -25,6 +25,31 @@ type PurchasingContext =
       Workload: PurchasingWorkload
       Profile: PurchasingProfile }
 
+/// Seller Bot A's deliberately loose public service envelope. Exact inventory
+/// capacities and per-zone prices are not part of this contract.
+type PurchasingPublicContract =
+    { Id: string
+      Version: string
+      Seller: string
+      AssetSku: string
+      Region: string
+      MinimumQuantity: int
+      MaximumQuantity: int
+      RequiredZoneCount: int
+      MinimumZoneSharePercent: int
+      MaximumZoneSharePercent: int }
+
+/// Consumer Bot B's delegated hard and soft goals. PreferredQuantity is a
+/// target; MinimumAcceptableQuantity and MaximumTotalCents are hard bounds.
+type PurchasingBuyerGoal =
+    { Id: string
+      AssetSku: string
+      Region: string
+      PreferredQuantity: int
+      MinimumAcceptableQuantity: int
+      Months: int
+      MaximumTotalCents: int64 }
+
 type PurchasingZoneInventory =
     { Name: string
       Capacity: int
@@ -97,8 +122,28 @@ type PurchasingReadyPayload =
       Evidence: PurchasingEvidenceBundle
       CertificateDigest: string }
 
+type PurchasingProviderCommitment =
+    { Id: string
+      ContractId: string
+      SnapshotId: string
+      Digest: string
+      CheckerModuleHash: string }
+
+type PurchasingNegotiatedPayload =
+    { Contract: PurchasingPublicContract
+      BuyerGoal: PurchasingBuyerGoal
+      ProviderCommitment: PurchasingProviderCommitment
+      Ready: PurchasingReadyPayload
+      AgreementDigest: string }
+
 /// Construction is private: callers can consume readiness but cannot forge it.
 type CheckedPurchaseOrderReady = private CheckedPurchaseOrderReady of PurchasingReadyPayload
+
+/// Bot A and Bot B have settled on one exact certified offer.
+type CheckedNegotiatedAgreement = private CheckedNegotiatedAgreement of PurchasingNegotiatedPayload
+
+/// The human/supervisor has authorized that exact settlement.
+type SupervisorAuthorizedPurchase = private SupervisorAuthorizedPurchase of string * PurchasingNegotiatedPayload
 
 [<RequireQualifiedAccess>]
 module PurchasingDigest =
@@ -146,6 +191,14 @@ module PurchasingDigest =
         let zoneText = zones |> List.sort |> String.concat ","
         $"zones={zoneText}|workload={workload}" |> sha256
 
+    let publicContract (contract: PurchasingPublicContract) =
+        $"id={contract.Id}|version={contract.Version}|seller={contract.Seller}|sku={contract.AssetSku}|region={contract.Region}|min={contract.MinimumQuantity}|max={contract.MaximumQuantity}|zones={contract.RequiredZoneCount}|share={contract.MinimumZoneSharePercent}-{contract.MaximumZoneSharePercent}"
+        |> sha256
+
+    let buyerGoal (goal: PurchasingBuyerGoal) =
+        $"id={goal.Id}|sku={goal.AssetSku}|region={goal.Region}|preferred={goal.PreferredQuantity}|minimum={goal.MinimumAcceptableQuantity}|months={goal.Months}|cap={goal.MaximumTotalCents}"
+        |> sha256
+
 [<RequireQualifiedAccess>]
 module PurchasingCatalog =
     [<Literal>]
@@ -159,6 +212,27 @@ module PurchasingCatalog =
 
     [<Literal>]
     let CostCenter = "AI-42"
+
+    let publicContract =
+        { Id = "nimbus-h100-public-v1"
+          Version = "1.0.0"
+          Seller = Vendor
+          AssetSku = AssetSku
+          Region = Region
+          MinimumQuantity = 1
+          MaximumQuantity = 120
+          RequiredZoneCount = 3
+          MinimumZoneSharePercent = 20
+          MaximumZoneSharePercent = 50 }
+
+    let buyerGoal =
+        { Id = "buyer-ai42-goal-v1"
+          AssetSku = AssetSku
+          Region = Region
+          PreferredQuantity = 100
+          MinimumAcceptableQuantity = 80
+          Months = 12
+          MaximumTotalCents = 80_000_000L }
 
     let inventoryV1 =
         { Id = "inventory-us-east-1-v1"
@@ -206,6 +280,11 @@ module PurchasingCatalog =
           CostCenter = CostCenter
           Workload = Confidential
           Profile = Standard }
+
+    let negotiationContext quantity =
+        { initialContext quantity with
+            Workload = RegulatedUsHealthcare
+            Profile = Regulated }
 
 [<RequireQualifiedAccess>]
 module PurchasingAllocator =
@@ -477,6 +556,105 @@ module PurchasingAuthority =
             match context.Profile with
             | Standard -> None
             | Regulated -> Some(issueResidency now context inventory) }
+
+[<RequireQualifiedAccess>]
+module PurchasingNegotiation =
+    let contractCovers (contract: PurchasingPublicContract) (need: PurchasingCommercialNeed) =
+        need.AssetSku = contract.AssetSku
+        && need.Region = contract.Region
+        && need.Quantity >= contract.MinimumQuantity
+        && need.Quantity <= contract.MaximumQuantity
+        && contract.RequiredZoneCount = 3
+        && contract.MinimumZoneSharePercent = 20
+        && contract.MaximumZoneSharePercent = 50
+
+    let buyerAccepts (goal: PurchasingBuyerGoal) (need: PurchasingCommercialNeed) (quote: PurchasingQuote) =
+        need.AssetSku = goal.AssetSku
+        && need.Region = goal.Region
+        && need.Quantity >= goal.MinimumAcceptableQuantity
+        && need.Quantity <= goal.PreferredQuantity
+        && need.Months = goal.Months
+        && quote.TotalCents <= goal.MaximumTotalCents
+
+    let commitment contract inventory checkerModuleHash =
+        let contractDigest = PurchasingDigest.publicContract contract
+        let inventoryDigest = PurchasingDigest.inventory inventory
+        let digest = PurchasingDigest.sha256 $"contract={contractDigest}|private-snapshot={inventoryDigest}"
+
+        { Id = "provider-state-" + PurchasingDigest.short digest
+          ContractId = contract.Id
+          SnapshotId = inventory.Id
+          Digest = digest
+          CheckerModuleHash = checkerModuleHash }
+
+    let validateOffer contract goal context quote =
+        [ if not (contractCovers contract context.Commercial) then
+              { Code = "PUBLIC_CONTRACT_MISMATCH"
+                Message = "Bot A's offer is outside the published public contract."
+                EvidenceKind = Some "provider-contract" }
+
+          if context.Commercial.AssetSku <> goal.AssetSku
+             || context.Commercial.Region <> goal.Region
+             || context.Commercial.Months <> goal.Months then
+              { Code = "BUYER_REQUIRED_GOAL_MISMATCH"
+                Message = "The offer does not satisfy Bot B's required SKU, region, or term."
+                EvidenceKind = Some "buyer-goal" }
+
+          if context.Commercial.Quantity < goal.MinimumAcceptableQuantity then
+              { Code = "BUYER_MINIMUM_QUANTITY"
+                Message = $"Bot B requires at least {goal.MinimumAcceptableQuantity} GPUs."
+                EvidenceKind = Some "buyer-goal" }
+
+          if context.Commercial.Quantity > goal.PreferredQuantity then
+              { Code = "BUYER_QUANTITY_ENVELOPE"
+                Message = $"Bot B will not accept more than its preferred {goal.PreferredQuantity} GPUs."
+                EvidenceKind = Some "buyer-goal" }
+
+          if quote.TotalCents > goal.MaximumTotalCents then
+              { Code = "BUYER_MAX_TOTAL_EXCEEDED"
+                Message =
+                    $"Bot B rejects the certified offer because {quote.TotalCents} cents exceeds its delegated {goal.MaximumTotalCents}-cent cap."
+                EvidenceKind = Some "buyer-goal" } ]
+
+    let trySettle
+        contract
+        goal
+        commitment
+        (CheckedPurchaseOrderReady ready) =
+        let failures = validateOffer contract goal ready.Context ready.Quote
+
+        if List.isEmpty failures
+           && commitment.ContractId = contract.Id
+           && commitment.SnapshotId = ready.Inventory.Id then
+            let agreementDigest =
+                [ PurchasingDigest.publicContract contract
+                  PurchasingDigest.buyerGoal goal
+                  commitment.Digest
+                  ready.CertificateDigest ]
+                |> String.concat "|"
+                |> PurchasingDigest.sha256
+
+            Ok(
+                CheckedNegotiatedAgreement
+                    { Contract = contract
+                      BuyerGoal = goal
+                      ProviderCommitment = commitment
+                      Ready = ready
+                      AgreementDigest = agreementDigest }
+            )
+        elif not (List.isEmpty failures) then
+            Error failures
+        else
+            Error
+                [ { Code = "PROVIDER_COMMITMENT_MISMATCH"
+                    Message = "The provider certificate is bound to another public contract or private snapshot commitment."
+                    EvidenceKind = Some "provider-commitment" } ]
+
+    let authorize supervisorId (CheckedNegotiatedAgreement payload) =
+        SupervisorAuthorizedPurchase(supervisorId, payload)
+
+    let consumeAuthorized (SupervisorAuthorizedPurchase(supervisorId, payload)) =
+        supervisorId, payload
 
 [<RequireQualifiedAccess>]
 module PurchasingComposition =

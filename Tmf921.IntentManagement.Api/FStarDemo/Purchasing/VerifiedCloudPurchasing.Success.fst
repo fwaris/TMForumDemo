@@ -87,6 +87,61 @@ let ready_80 :
   purchase_order_ready StandardPurchase context_80 inventory_v1 allocation_80 quote_80 =
   compose_ready StandardPurchase context_80 inventory_v1 allocation_80 quote_80 evidence_80
 
+let seller_public_contract : public_contract =
+  { contract_id = "nimbus-h100-public-v1";
+    contract_version = "1.0.0";
+    seller = "Nimbus Compute";
+    supported_asset_sku = "H100";
+    supported_region = USEast1;
+    minimum_quantity = 1;
+    maximum_quantity = 120;
+    required_zone_count = 3;
+    minimum_zone_share_percent = 20;
+    maximum_zone_share_percent = 50 }
+
+let consumer_goal : buyer_goal =
+  { goal_id = "buyer-ai42-goal-v1";
+    required_asset_sku = "H100";
+    required_region = USEast1;
+    preferred_quantity = 100;
+    minimum_acceptable_quantity = 80;
+    required_term_months = 12;
+    maximum_total_cents = 80000000 }
+
+let seller_state_commitment :
+  provider_state_commitment seller_public_contract inventory_v1 =
+  { commitment_id = "provider-state-v1";
+    committed_contract_id = seller_public_contract.contract_id;
+    committed_snapshot_id = inventory_v1.snapshot_id;
+    commitment_digest = "synthetic-private-state-commitment";
+    checker_module_hash = "verified-model-hash" }
+
+let certified_offer_80 :
+  provider_certified_offer seller_public_contract need_80 inventory_v1 allocation_80 quote_80 =
+  { state_commitment = seller_state_commitment;
+    public_contract_binding = ();
+    feasibility_and_optimality = () }
+
+let buyer_acceptance_80 :
+  buyer_accepted_offer consumer_goal seller_public_contract need_80 inventory_v1
+    allocation_80 quote_80 certified_offer_80 = ()
+
+let settled_80 :
+  settled_agreement consumer_goal seller_public_contract StandardPurchase context_80
+    inventory_v1 allocation_80 quote_80 certified_offer_80 =
+  settle consumer_goal seller_public_contract StandardPurchase context_80 inventory_v1
+    allocation_80 quote_80 certified_offer_80 buyer_acceptance_80 ready_80
+
+let supervisor_80 : supervisor_authorization settled_80 =
+  { supervisor_id = "human-supervisor";
+    approved_settlement = true }
+
+let executable_80 :
+  executable_agreement consumer_goal seller_public_contract StandardPurchase context_80
+    inventory_v1 allocation_80 quote_80 certified_offer_80 =
+  { settlement = settled_80;
+    supervisor = supervisor_80 }
+
 let need_100 : commercial_need =
   { asset_sku = "H100";
     requested_region = USEast1;
@@ -118,11 +173,20 @@ let tco_100_is_exact : squash (
   storage_term_cost need_100 = 1200000 /\
   discount_amount need_100 inventory_v1 allocation_100 = 10776000 /\
   total_term_cost need_100 inventory_v1 allocation_100 = 98184000) =
+  assert_norm (
+    compute_term_cost need_100 inventory_v1 allocation_100 = 107760000 /\
+    storage_term_cost need_100 = 1200000 /\
+    discount_amount need_100 inventory_v1 allocation_100 = 10776000 /\
+    total_term_cost need_100 inventory_v1 allocation_100 = 98184000);
   ()
 
 let quote_100 : checked_quote need_100 inventory_v1 allocation_100 =
   make_quote need_100 inventory_v1 allocation_100
     "quote-100-v2" "Nimbus Compute" 2000000000
+
+let buyer_rejects_100_on_delegated_cap : squash (
+  buyer_accepts consumer_goal need_100 quote_100 = false) =
+  ()
 
 let budget_100 : budget_reservation context_100.cost_center quote_100 =
   { reservation_id = "budget-100";

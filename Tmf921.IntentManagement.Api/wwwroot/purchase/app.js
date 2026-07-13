@@ -12,6 +12,9 @@ const elements = {
   input: document.getElementById("message-input"),
   sendButton: document.getElementById("send-button"),
   readiness: document.getElementById("readiness-badge"),
+  contractSummary: document.getElementById("contract-summary"),
+  goalSummary: document.getElementById("goal-summary"),
+  commitmentSummary: document.getElementById("commitment-summary"),
   requestRibbon: document.getElementById("request-ribbon"),
   allocationStatus: document.getElementById("allocation-status"),
   zoneBars: document.getElementById("zone-bars"),
@@ -39,7 +42,8 @@ function asArray(value) {
 
 function normalizeStatus(value) {
   const normalized = String(value ?? "waiting").toLowerCase();
-  if (["pass", "passed", "accepted", "allow", "allowed", "valid", "ready", "proof-ready", "proof-checked", "satisfied", "success", "issued", "true"].includes(normalized)) return "accepted";
+  if (normalized.includes("rejected")) return "rejected";
+  if (["pass", "passed", "accepted", "allow", "allowed", "valid", "ready", "proof-ready", "proof-checked", "satisfied", "success", "issued", "settled", "true"].includes(normalized)) return "accepted";
   if (["fail", "failed", "rejected", "deny", "denied", "invalid", "stale", "false"].includes(normalized)) return "rejected";
   if (["skipped", "missing", "pending", "waiting", "none", "unknown"].includes(normalized)) return "skipped";
   return normalized;
@@ -113,15 +117,31 @@ function renderTranscript(session) {
 
   messages.forEach((message) => {
     const rawRole = String(first(message.role, message.actor, message.kind, "agent")).toLowerCase();
-    const role = rawRole.includes("buyer") || rawRole.includes("user") ? "buyer" : rawRole.includes("system") || rawRole.includes("evidence") ? "system" : "agent";
+    const role = rawRole.includes("consumer") || rawRole.includes("buyer") || rawRole.includes("user") ? "buyer" : rawRole.includes("supervisor") || rawRole.includes("system") || rawRole.includes("evidence") ? "system" : "agent";
+    const roleLabel = rawRole.includes("consumer") ? "Consumer Bot B" : rawRole.includes("provider") ? "Provider Bot A" : rawRole.includes("supervisor") ? "Human supervisor" : role === "buyer" ? "Consumer Bot B" : role === "system" ? "Authoritative system" : "Provider Bot A";
     const card = document.createElement("article");
     card.className = `message ${role}`;
-    card.appendChild(textElement("span", "message-role", role === "buyer" ? "Buyer" : role === "system" ? "Authoritative system" : "Purchase agent"));
+    card.appendChild(textElement("span", "message-role", roleLabel));
     card.appendChild(textElement("p", "", first(message.text, message.message, message.content, "")));
     elements.transcript.appendChild(card);
   });
 
   elements.transcript.scrollTop = elements.transcript.scrollHeight;
+}
+
+function renderNegotiation(session) {
+  const contract = first(session.publicContract, {});
+  const goal = first(session.buyerGoal, {});
+  const commitment = first(session.providerCommitment, {});
+  elements.contractSummary.textContent = contract.id
+    ? `${contract.assetSku} ${contract.quantityEnvelope} · ${contract.placementGuarantee}`
+    : "No public contract";
+  elements.goalSummary.textContent = goal.id
+    ? `prefer ${goal.preferredQuantity}, min ${goal.minimumAcceptableQuantity} · cap ${first(goal.maximumTotalDisplay, cents(goal.maximumTotalCents))}`
+    : "No buyer goal";
+  elements.commitmentSummary.textContent = commitment.id
+    ? `${commitment.id} · private details redacted`
+    : "Pending certified offer";
 }
 
 function suggestionText(suggestion) {
@@ -206,14 +226,13 @@ function renderAllocation(session) {
     track.className = "zone-track";
     const fill = document.createElement("div");
     fill.className = "zone-fill";
-    fill.style.width = `${Math.min(100, zone.capacity > 0 ? (zone.count / zone.capacity) * 100 : 0)}%`;
+    const requested = Number(first(session.currentRequest?.quantity, session.request?.quantity, 1));
+    fill.style.width = `${Math.min(100, requested > 0 ? (zone.count / requested) * 100 : 0)}%`;
     track.appendChild(fill);
     row.appendChild(track);
 
-    const displayedPrice = zone.priceCents === undefined ? zone.price : Number(zone.priceCents) / 100;
-    const price = displayedPrice === undefined ? "" : ` · $${Number(displayedPrice).toLocaleString()}/mo`;
     const value = textElement("span", "zone-value", "");
-    value.append(textElement("strong", "", String(zone.count)), document.createTextNode(` / ${zone.capacity}${price}`));
+    value.append(textElement("strong", "", String(zone.count)), document.createTextNode(" GPUs"));
     row.appendChild(value);
     elements.zoneBars.appendChild(row);
   });
@@ -221,13 +240,13 @@ function renderAllocation(session) {
   const feasible = first(allocation.feasible, allocation.isFeasible, true);
   const optimal = first(allocation.optimal, allocation.isOptimal, true);
   elements.allocationStatus.className = `mini-status ${feasible && optimal ? "ready" : "failed"}`;
-  elements.allocationStatus.textContent = feasible && optimal ? "Feasible + minimal" : "Rejected";
+  elements.allocationStatus.textContent = feasible && optimal ? "Certified" : "Rejected";
 
   [
     ["Exact quantity", feasible],
-    ["Within inventory", feasible],
+    ["Committed private state", feasible],
     ["20–50% per zone", feasible],
-    ["Minimum cost", optimal]
+    ["Certified minimum", optimal]
   ].forEach(([label, pass]) => elements.constraintRow.appendChild(textElement("span", `constraint-chip${pass ? "" : " failed"}`, label)));
 }
 
@@ -297,8 +316,8 @@ function renderEvidence(session) {
     const readyNode = document.createElement("article");
     readyNode.className = `evidence-node ${session.issuedOrder ? "satisfied" : "satisfied"}`;
     readyNode.append(textElement("span", "evidence-kind", session.issuedOrder ? "issued" : "dependent result"));
-    readyNode.append(textElement("strong", "evidence-label", session.issuedOrder ? "Purchase order" : "PurchaseOrderReady"));
-    readyNode.append(textElement("small", "evidence-reason", session.issuedOrder ? "Reservation consumed exactly once" : "All exact witnesses compose"));
+    readyNode.append(textElement("strong", "evidence-label", session.issuedOrder ? "Purchase order" : "SettledAgreement"));
+    readyNode.append(textElement("small", "evidence-reason", session.issuedOrder ? "Supervisor authorized; reservation consumed exactly once" : "Provider certificate and buyer acceptance compose"));
     elements.evidenceFlow.appendChild(readyNode);
   }
 }
@@ -332,7 +351,7 @@ function renderReadiness(session) {
   const ready = Boolean(first(session.ready, session.purchaseOrderReady, session.isReady));
   const rejected = first(session.comparisons?.dependentTypes?.accepted, session.comparisons?.fStar?.accepted) === false;
   elements.readiness.className = `readiness-badge ${issued ? "issued" : ready ? "ready" : rejected ? "failed" : "waiting"}`;
-  elements.readiness.textContent = issued ? "Purchase order issued" : ready ? "Order ready to issue" : rejected ? "Composition blocked" : "Collecting evidence";
+  elements.readiness.textContent = issued ? "Supervisor-authorized order issued" : ready ? "Settled · awaiting supervisor" : rejected ? "Buyer counteroffer required" : "Awaiting certified offer";
 }
 
 function auditValue(session, kind) {
@@ -360,6 +379,7 @@ function render(session) {
   elements.revisionChip.textContent = `Revision ${first(session.revision, session.currentRevision, "—")}`;
   renderTranscript(session);
   renderSuggestions(session);
+  renderNegotiation(session);
   renderRequest(session);
   renderAllocation(session);
   renderCost(session);

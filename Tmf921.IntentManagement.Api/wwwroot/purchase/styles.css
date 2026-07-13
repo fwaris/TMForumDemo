@@ -373,6 +373,39 @@ button.mode-pill:disabled { cursor: wait; opacity: .65; }
 .readiness-badge.issued { color: white; background: var(--green); }
 .readiness-badge.failed, .mini-status.failed { color: var(--red); background: var(--red-pale); }
 
+.negotiation-ribbon {
+  margin: 20px 22px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.negotiation-ribbon div {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(36, 63, 96, .16);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #f7f9fc, #fbfcfa);
+}
+
+.negotiation-ribbon span {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.negotiation-ribbon strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--navy);
+  font-size: 11px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .request-ribbon {
   margin: 20px 22px 0;
   padding: 13px 16px;
@@ -514,6 +547,7 @@ button.mode-pill:disabled { cursor: wait; opacity: .65; }
   .live-strip { flex-wrap: wrap; padding: 12px; }
   .revision-chip { margin-left: 18px; }
   .proof-grid { grid-template-columns: 1fr; }
+  .negotiation-ribbon { grid-template-columns: 1fr; }
   .request-ribbon { grid-template-columns: repeat(2, 1fr); }
   .request-ribbon strong { white-space: normal; overflow-wrap: anywhere; }
   .evidence-flow { grid-template-columns: repeat(2, minmax(100px, 1fr)); }
