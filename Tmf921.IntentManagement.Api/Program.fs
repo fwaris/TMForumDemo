@@ -10,6 +10,8 @@ open Microsoft.Extensions.Configuration
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Hosting
 open OpenAI.Responses
+open A2A
+open A2A.AspNetCore
 
 module Program =
     let exitCode = 0
@@ -153,6 +155,15 @@ module Program =
             |> fun results -> JsonSerializer.Serialize(results, options)
             |> Console.WriteLine
             exitCode
+        else if args |> Array.exists (fun arg -> arg = "--run-mobility-evaluation") then
+            let outputPath =
+                tryGetArgValue args "--mobility-evaluation-output"
+                |> Option.defaultValue (Path.Combine(repoRoot (), "docs", "csci2026_rtsc", "evaluation", "mobility_agreement_manifest.json"))
+            let manifest = MobilityEvaluation.run outputPath
+            let options = JsonSerializerOptions(serializerOptions)
+            options.WriteIndented <- true
+            JsonSerializer.Serialize(manifest, options) |> Console.WriteLine
+            exitCode
         else
             builder.Services
                 .AddControllers()
@@ -180,6 +191,11 @@ module Program =
             builder.Services.AddSingleton<IPurchasingPolicyEvaluator, OpaPurchasingPolicyEvaluator>() |> ignore
             builder.Services.AddSingleton<IPurchasingProofChecker, FStarPurchasingProofChecker>() |> ignore
             builder.Services.AddSingleton<IPurchasingSessionStore, PurchasingSessionStore>() |> ignore
+            builder.Services.AddSingleton<IMobilityClock, SystemMobilityClock>() |> ignore
+            builder.Services.AddSingleton<IMobilityProofChecker, FStarMobilityProofChecker>() |> ignore
+            builder.Services.AddSingleton<IMobilityAgreementStore, MobilityAgreementStore>() |> ignore
+            let mobilityAgentCard = MobilityA2A.agentCard ()
+            builder.Services.AddA2AAgent<MobilityA2AAgentHandler>(mobilityAgentCard) |> ignore
             builder.Services.AddEndpointsApiExplorer() |> ignore
 
             let app = builder.Build()
@@ -205,6 +221,11 @@ module Program =
             app.UseStaticFiles() |> ignore
             app.UseAuthorization() |> ignore
             app.MapControllers() |> ignore
+
+            app.MapA2A("/a2a/mobility") |> ignore
+            let a2aHandler = app.Services.GetRequiredService<IA2ARequestHandler>()
+            app.MapHttpA2A(a2aHandler, mobilityAgentCard, "/a2a/mobility-http") |> ignore
+            app.MapWellKnownAgentCard(mobilityAgentCard) |> ignore
 
             app.MapGet(AppPaths.Root, Func<IResult>(fun () -> Results.Redirect("/index.html", false))) |> ignore
             app.MapGet(AppPaths.Health, Func<obj>(fun () -> {| status = "ok"; api = "TMF921"; version = "v5"; mode = "shell" |})) |> ignore

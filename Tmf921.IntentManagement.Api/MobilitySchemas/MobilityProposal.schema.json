@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tmforum-demo:schema:mobility-proposal:v1",
+  "title": "Metro City mobility connectivity proposal",
+  "type": "object",
+  "required": [
+    "corridor", "serviceStart", "serviceEnd", "vehicleCount",
+    "roadsideDeviceCount", "maxLatencyMs", "reportingIntervalMinutes",
+    "preserveEmergencyTraffic", "transitPriorityCoordination",
+    "budgetReservationCents"
+  ],
+  "properties": {
+    "corridor": { "type": "string", "minLength": 1 },
+    "serviceStart": { "type": "string", "format": "date-time" },
+    "serviceEnd": { "type": "string", "format": "date-time" },
+    "vehicleCount": { "type": "integer", "minimum": 1 },
+    "roadsideDeviceCount": { "type": "integer", "minimum": 1 },
+    "maxLatencyMs": { "type": "integer", "minimum": 1 },
+    "reportingIntervalMinutes": { "type": "integer", "minimum": 1 },
+    "preserveEmergencyTraffic": { "type": "boolean" },
+    "transitPriorityCoordination": { "type": "boolean" },
+    "budgetReservationCents": { "type": "integer", "minimum": 0 },
+    "cityMandateId": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,741 @@
+\documentclass[runningheads]{../ifs_2027/llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{listings}
+\usepackage{array,tabularx,booktabs}
+\usepackage{float}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-}
+\Urlmuskip=0mu plus 1mu\relax
+
+\definecolor{fleet}{HTML}{D95D41}
+\definecolor{provider}{HTML}{176E6A}
+\definecolor{proof}{HTML}{285C8A}
+\definecolor{pale}{HTML}{F2F5F1}
+
+\lstdefinestyle{code}{
+  basicstyle=\scriptsize\ttfamily,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  keepspaces=true,
+  showstringspaces=false,
+  captionpos=b
+}
+
+\begin{document}
+
+\title{Proof-Checked Agent Agreements for Smart Mobility:\\
+Dependently Typed Transit-Connectivity Transactions over A2A}
+\titlerunning{Proof-Checked Agent Agreements for Smart Mobility}
+
+\author{Faisal Waris\inst{1} \and Robert G. Reynolds\inst{1,2}}
+\authorrunning{F. Waris and R. G. Reynolds}
+\institute{Department of Computer Science, Wayne State University, Detroit, MI, USA\\
+\email{faisalwaris@live.com, robert.reynolds@wayne.edu}
+\and
+Museum of Anthropological Archaeology, University of Michigan--Ann Arbor,
+Ann Arbor, MI, USA}
+
+\maketitle
+
+\begin{abstract}
+Autonomous city agents can exchange valid JSON yet still disagree about which
+service, evidence, price, or revision they authorized. We present an executable
+agent-to-agent protocol in which a connectivity provider publishes a
+dependently typed contract and a fleet agent can commit only an exact,
+proof-checked, mutually signed offer. The protocol extends A2A v1.0 while
+retaining a TMF921 structured intent as its standards payload. F* types bind
+capacity, safety, price, budget, and municipal authority to the facts they
+certify; amendments therefore reuse unaffected evidence and invalidate the
+rest. In a synthetic Metro City case, all 30 measured three-revision
+transactions committed, with 501.4-ms median and 518.2-ms 95th-percentile
+in-process latency. Negative and concurrent tests reject stale evidence,
+tampering, cross-transaction acceptance, expiry, replay, and duplicate commit.
+\keywords{Smart mobility \and Agent-to-agent protocols \and Dependent types
+\and Intent management \and Formal verification}
+\end{abstract}
+
+\noindent\textbf{Submission category:} CSCI-RTSC regular research paper.
+
+\section{Introduction}
+
+Smart-city infrastructure is increasingly operated through software agents.
+A municipal fleet agent can ask a connectivity agent to support shuttles along
+a corridor; the provider can check radio inventory and emergency policy,
+calculate a price, obtain authoritative evidence, and return an offer. This is
+an attractive division of labor, but it introduces an authority problem that
+ordinary message interoperability does not solve. Both agents may parse the
+same message while relying on different revisions, different evidence, or a
+different interpretation of ``accepted.''
+
+The issue becomes concrete during amendment. Suppose a fleet initially asks
+for connectivity for 40 shuttles and 60 roadside devices, then increases the
+fleet to 60, and finally requests transit-priority coordination. Capacity and
+price must be refreshed after the vehicle change. Safety evidence can remain
+valid because the safety projection is unchanged. The priority overlay does
+not change commercial demand, so capacity, quote, and budget can be reused;
+however, safety must be reconsidered and municipal authority becomes
+mandatory. A Boolean ``approved'' flag does not say which of these facts was
+approved, nor does it prevent evidence from the first revision being combined
+with the third.
+
+The Agent2Agent (A2A) protocol supplies discovery, messages, persistent tasks,
+artifacts, and lifecycle states for interoperable agents \cite{a2a_spec}.
+TM Forum's TMF921 API supplies a standards-aligned intent resource through
+which an owner and handler negotiate desired outcomes \cite{tmf921}. These
+standards define useful wire and lifecycle semantics, but they deliberately do
+not make application-specific agreement propositions machine-checkable. At
+the other end of the spectrum, a theorem prover can establish rich
+properties, but a proof alone does not identify a remote principal, stop a
+replayed acceptance, or make a resource update atomic.
+
+We join these layers. The provider's A2A Agent Card advertises a
+\texttt{proof-checked-transit-connectivity} skill and a required extension URI.
+An offer contains exact terms, typed evidence, a generated F* proof artifact,
+and an ES256 provider signature. The consumer verifies those components and
+signs the exact offer digest. Only a value containing both the checked offer
+and matching consumer acceptance can reach the atomic commit function. The
+language model, when present, may translate prose into a candidate TMF921
+intent; it is never permitted to sign, prove, accept, or commit.
+
+This paper contributes:
+\begin{enumerate}
+\item an executable A2A v1.0 extension for proof-checked mobility agreements,
+with an explicit mapping between application and A2A task states;
+\item a dependently typed F* model in which offers, evidence, acceptance, and
+reservations remain indexed by the exact contract revision;
+\item dependency-directed amendment semantics that reuse only evidence whose
+subject projection is unchanged;
+\item a host implementation that combines proof checking with ES256 identity,
+freshness, replay protection, per-context serialization, and atomic resource
+consumption; and
+\item an artifact-backed evaluation against JSON Schema, procedural F\#, and
+OPA/Rego boundaries, including negative, expiry, and concurrent-commit tests.
+\end{enumerate}
+
+Our claim is not that dependent types replace cryptography, policy engines, or
+transactional storage. Rather, they define the application-level authority
+that those mechanisms protect: what exact proposition must be true before a
+remote agreement can become an operational reservation.
+
+\section{Metro City Running Case}
+\label{sec:case}
+
+All organizations, inventory, prices, and events in the case are synthetic.
+The consumer is the \emph{Metro City Fleet Agent}; the provider is the
+\emph{CivicLink Connectivity Agent}. The negotiated service covers the
+Stadium District--Central Transit Hub corridor for a four-hour event window.
+The provider supports 1--80 shuttles, 1--120 roadside devices, a 15--40-ms
+latency target, and a 1--5-minute reporting interval. Emergency traffic
+preservation is mandatory. A radio-pressure constraint additionally requires
+\begin{equation}
+  V(40-L) \leq 1200,
+  \label{eq:radio}
+\end{equation}
+where $V$ is the shuttle count and $L$ the maximum latency in milliseconds.
+Transit-priority coordination requires a current city mandate tied to the
+same corridor and window.
+
+The price is represented in integer cents. For duration $H=4$, vehicle count
+$V$, and endpoint count $E$,
+\begin{equation}
+  P = 80{,}000 + 3{,}000VH + 300EH.
+  \label{eq:price}
+\end{equation}
+The fixed charge is \$800, the vehicle charge is \$30 per vehicle-hour, and
+the endpoint charge is \$3 per endpoint-hour.
+
+\begin{table}[t]
+\centering
+\caption{Three revisions of the synthetic agreement.}
+\label{tab:revisions}
+\begin{tabular}{lrrrrl}
+\toprule
+Rev. & Vehicles & Devices & Latency & Price & Change \\
+\midrule
+1 & 40 & 60 & 25 ms & \$6,320 & initial assured service \\
+2 & 60 & 60 & 25 ms & \$8,720 & fleet increase \\
+3 & 60 & 60 & 25 ms & \$8,720 & transit priority on \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Revision 1 reserves \$6,500 of departmental budget. Revision 2 raises this to
+\$9,000. Revision 3 retains the same commercial projection and price. The
+provider therefore reuses the capacity, quote, and budget evidence from
+revision 2, but refreshes safety evidence and adds the city mandate. This
+selective invalidation is not a user-interface convention: evidence subjects
+are hashes of explicit projections, and composition checks those subjects
+before F* construction.
+
+The scenario represents a common smart-mobility pattern. Connectivity is not
+merely a static configuration: it is a priced, time-bound promise constrained
+by radio resources, public-safety policy, municipal authority, and two
+independent agents' assent. Vehicular networking research emphasizes that
+latency and reliability promises are resource-sensitive \cite{boban_v2x},
+while smart-city IoT systems join heterogeneous authorities and devices
+\cite{zanella_smart_cities}. The agreement boundary must preserve both kinds
+of dependence.
+
+\section{Protocol Design}
+\label{sec:protocol}
+
+\subsection{A2A Extension and Discovery}
+
+CivicLink publishes an A2A Agent Card with two v1.0 interfaces: HTTP+JSON and
+JSON-RPC. Its capabilities declare streaming and push notifications false,
+which narrows the conformance surface without changing task semantics. The
+card contains one required extension:
+\begin{center}
+\small\texttt{urn:tmforum-demo:a2a:proof-checked-mobility-agreement:v1}.
+\end{center}
+The extension means that an offer artifact carries exact-revision terms,
+evidence subjects, proof metadata, and a signed envelope, and that later
+messages \texttt{verify}, \texttt{accept}, and \texttt{commit} act on that
+same task. Discovery creates no task. A proposal creates a task under an A2A
+\texttt{contextId}; amendments create new tasks under the same context and
+cancel the superseded task.
+
+The implementation uses the official .NET A2A packages and exposes the
+standard Agent Card, send-message, get-task, list-tasks, and cancel-task
+operations \cite{a2a_dotnet}. The extension is additive: standard A2A clients
+can still inspect lifecycle state and artifacts, while aware clients interpret
+the proof and agreement fields.
+
+\begin{table}[t]
+\centering
+\caption{Application states and their A2A v1.0 projections.}
+\label{tab:states}
+\begin{tabularx}{\textwidth}{lllX}
+\toprule
+Application state & A2A state & Actor & Meaning \\
+\midrule
+ProposalSubmitted & submitted & consumer & TMF921 intent received \\
+ProviderChecking & working & provider & constraints and evidence checked \\
+OfferIssued & input-required & provider & exact signed offer awaits verification \\
+OfferVerified & input-required & consumer & proof and provider identity accepted \\
+AcceptanceSigned & input-required & consumer & exact offer digest signed \\
+Committed & completed & provider & resources atomically reserved \\
+Rejected & rejected & provider & an obligation cannot be discharged \\
+Cancelled/Superseded & canceled & either & no further authority may be created \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{TMF921 Payload and Mobility Envelope}
+
+The owner-to-handler desired outcome remains a structured TMF921 intent.
+Mobility-specific fields---corridor, window, counts, latency, reporting,
+emergency preservation, and priority coordination---form the intent's
+operational projection. A surrounding agreement envelope adds protocol facts
+that are not part of the desired outcome: task and context identifiers,
+revision, evidence graph, quote, proof hashes, nonces, signatures, and
+acceptance. Existing \texttt{/tmf-api} resources are unchanged.
+
+This separation avoids treating a standards payload as a cryptographic
+container or a proof language. It also follows the intent-management view that
+an intent expresses expectations while an intent handler determines whether
+and how it can meet them \cite{rfc9315,tmf921}. The provider may reject a
+well-formed intent because capacity or authority is unavailable.
+
+\subsection{Lifecycle and Amendment Semantics}
+
+Figure~\ref{fig:flow} shows the successful path. The state machine permits
+\texttt{verify} only from \texttt{OfferIssued}, \texttt{accept} only from
+\texttt{OfferVerified}, and \texttt{commit} only from
+\texttt{AcceptanceSigned}. An amendment is allowed only before commit. It
+creates a new task and sets the old task to \texttt{Superseded}; no acceptance
+for the old task can authorize the new one.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 8mm,
+  state/.style={draw,rounded corners=2pt,minimum width=22mm,minimum height=8mm,
+    align=center,font=\scriptsize,fill=pale},
+  fleetstate/.style={state,draw=fleet,fill=fleet!7},
+  providerstate/.style={state,draw=provider,fill=provider!7},
+  edge/.style={-{Latex[length=1.5mm]},semithick}
+]
+\node[fleetstate] (p) {proposal\\submitted};
+\node[providerstate,right=of p] (w) {provider\\checking};
+\node[providerstate,right=of w] (o) {signed offer\\issued};
+\node[fleetstate,below=of o] (v) {offer\\verified};
+\node[fleetstate,left=of v] (a) {acceptance\\signed};
+\node[providerstate,left=of a] (c) {atomic\\commit};
+\draw[edge] (p)--(w); \draw[edge] (w)--(o); \draw[edge] (o)--(v);
+\draw[edge] (v)--(a); \draw[edge] (a)--(c);
+\draw[edge,dashed] (o) to[bend right=30] (p);
+\end{tikzpicture}
+\caption{Two-agent agreement flow. Solid edges advance one exact task;
+amendment supersedes it with another task in the same context.}
+\label{fig:flow}
+\end{figure}
+
+The store uses a per-session lock for transitions and a commit lock for the
+capacity/budget critical section. Commit re-verifies freshness and the
+consumer signature, checks that its proof capability belongs to the same task,
+rejects consumed signature identifiers, then updates capacity and committed
+budget in one critical section. Duplicate and concurrent calls can observe
+only one successful reservation.
+
+\section{Dependently Typed Agreement Model}
+\label{sec:types}
+
+F* supports refinements, dependent functions, and SMT-backed verification
+\cite{fstar_popl,z3}. We use propositions-as-types \cite{wadler} to make the
+agreement's composition boundary explicit. The model is intentionally small:
+it proves the semantic obligations of a bounded mobility contract, while the
+host remains responsible for parsing, cryptographic primitives, clocks, and
+transactional storage.
+
+\subsection{Admissible Contract and Exact Quote}
+
+A \texttt{mobility\_contract} contains the corridor, epoch window, counts,
+latency, reporting interval, emergency policy, and priority flag. Its
+admissibility proposition includes the bounds in Section~\ref{sec:case}:
+
+\begin{lstlisting}[style=code,caption={Core mobility admissibility proposition (abridged).},label={lst:admissible}]
+let contract_admissible (c: mobility_contract) : Type0 =
+  c.corridor = "Stadium District-Central Transit Hub" /\
+  c.end_epoch = c.start_epoch + 14400 /\
+  c.vehicle_count >= 1 /\ c.vehicle_count <= 80 /\
+  c.roadside_device_count >= 1 /\
+  c.roadside_device_count <= 120 /\
+  c.max_latency_ms >= 15 /\ c.max_latency_ms <= 40 /\
+  c.vehicle_count `op_Multiply`
+    (40 - c.max_latency_ms) <= 1200 /\
+  c.reporting_interval_minutes >= 1 /\
+  c.reporting_interval_minutes <= 5 /\
+  c.preserve_emergency_traffic = true
+
+type service_proposal (c:mobility_contract) = {
+  revision: positive_revision;
+  admissibility: squash (contract_admissible c)
+}
+\end{lstlisting}
+
+The quote is indexed by the contract. Named refinements require its fixed,
+vehicle-hour, endpoint-hour, and total fields to equal Eq.~\eqref{eq:price}.
+Consequently a total of \$8,719.99 cannot inhabit the quote type for revision
+3, even if every other field is well formed.
+
+\begin{lstlisting}[style=code,caption={Contract-indexed quote and evidence amounts.},label={lst:quote}]
+type checked_quote (c:mobility_contract) = {
+  quote_id: string;
+  fixed_cents: fixed_price;
+  vehicle_hour_cents: vehicle_price c;
+  endpoint_hour_cents: endpoint_price c;
+  total_cents: exact_total c;
+  quote_valid_until_epoch: nat
+}
+
+type enough_budget (#c:mobility_contract)
+  (q:checked_quote c) =
+  n:nat{ n >= q.total_cents }
+\end{lstlisting}
+
+\subsection{Provider Commitment, Acceptance, and Reservation}
+
+The provider commitment requires current capacity, safety, quote, and budget
+facts, an adequate reservation, the correct mandate state, and a validated
+provider envelope. The checked offer additionally requires the evaluation
+time to precede both quote and evidence expiry.
+
+\begin{lstlisting}[style=code,caption={Only a mutually accepted checked offer can reach commit.},label={lst:agreement}]
+type mutual_agreement
+  (c:mobility_contract)
+  (p:service_proposal c)
+  (q:checked_quote c) = {
+  offer: checked_offer c p q;
+  acceptance: consumer_acceptance c p q offer
+}
+
+val commit :
+  c:mobility_contract ->
+  p:service_proposal c ->
+  q:checked_quote c ->
+  a:mutual_agreement c p q ->
+  Tot (service_reservation c p q)
+\end{lstlisting}
+
+There is no F* function from an unchecked proposal, a provider-only offer, or
+an acceptance for another offer to \texttt{service\_reservation}. The F\# host
+mirrors this boundary with a private \texttt{CheckedMobilityOffer}
+constructor. The proof checker is the only component that can request this
+capability, and does so only after the generated closed module type-checks.
+
+\subsection{Closed Proof Artifacts}
+
+For each offer, the host emits a fresh F* module whose literals are the exact
+contract, quote, evaluated time, evidence result, and provider-signature
+result. It imports the stable \texttt{VerifiedMobilityAgreement} model and
+constructs values with the dependent types above. The checker invokes F* and
+records checker output, model hash, generated-module hash, and version. Any
+wrong literal makes the generated module fail.
+
+The generated proposition \texttt{authoritative\_host\_bindings} closes over
+host comparisons of evidence subject digests and sources. This is an explicit
+trusted-computing-base (TCB) boundary, not a claim that F* proves SHA-256 or
+ECDSA. The benefit is auditable composition: all assumptions entering the
+proof appear in one immutable, hashed module rather than being dispersed
+across controller branches.
+
+\section{Evidence Dependencies and Trust Boundary}
+\label{sec:evidence}
+
+\subsection{Projection-Indexed Evidence}
+
+Evidence should depend on all and only the facts it certifies. Every authority
+returns an identifier, source, subject digest, expiry, and optionally an
+amount. Table~\ref{tab:evidence} gives the projections. The contract digest
+always covers all terms; narrower digests govern selective reuse.
+
+\begin{table}[t]
+\centering
+\caption{Evidence subject projections and amendment behavior.}
+\label{tab:evidence}
+\begin{tabularx}{\textwidth}{lXcc}
+\toprule
+Evidence & Subject projection & 40$\to$60 vehicles & Priority on \\
+\midrule
+Capacity & corridor, window, vehicles, devices, latency, reporting, inventory & refresh & reuse \\
+Safety & corridor, window, emergency preservation, priority policy & reuse & refresh \\
+Quote & commercial fields and exact price & refresh & reuse \\
+Budget & department and exact quote digest & refresh & reuse \\
+City mandate & corridor, window, priority requirement & n/a & add \\
+Acceptance & task, context, revision, exact offer digest & refresh & refresh \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Reuse is an equality result, not a workflow guess. An old item is eligible only
+when kind and subject digest match and expiry is after the current clock. A
+vehicle amendment changes the capacity and commercial subjects but not the
+safety subject. A priority amendment changes the safety and mandate subjects
+but not capacity or commercial subjects. The demonstration exposes these
+dependencies in its evidence panel.
+
+\subsection{Cryptographic Envelope}
+
+The provider and consumer use separate P-256 signing keys. A canonical host
+string contains task identifier, context identifier, revision, role, payload
+digest, nonce, issued time, and expiry. It is signed with ES256 and represented
+as a JWS-like domain envelope consistent with the role of JWS in protecting
+message content \cite{rfc7515}. The prototype stores key material in memory;
+production deployment would resolve \texttt{kid} values through a managed key
+and trust service.
+
+The signature layer provides message identity and integrity. The F* layer
+provides semantic construction: it establishes that the exact facts protected
+by the signature satisfy the mobility agreement type. Neither substitutes for
+the other. At commit, the host independently checks signature algorithm, key,
+role, payload digest, task/context/revision, expiry, and cryptographic value.
+A set of consumed acceptance-signature identifiers prevents replay.
+
+\subsection{What the Language Model May Do}
+
+An optional language model can translate prose such as ``support sixty event
+shuttles'' into a candidate request. Its output passes JSON shape validation
+and deterministic admission before any evidence is requested. The model has
+no key, cannot construct the private checked capability, and is absent from
+the evaluated path. This applies least-authority principles to an unreliable
+component: linguistic flexibility is upstream of operational authority.
+
+\section{Implementation}
+\label{sec:implementation}
+
+The prototype extends an ASP.NET Core/.NET 10 TMF921 service written in F\#.
+The official prerelease A2A v1.0 .NET packages provide protocol models, Agent
+Card publication, JSON-RPC routing, HTTP+JSON routing, task persistence, and
+standard task operations. A custom agent handler maps A2A messages to the
+domain state machine and publishes checked offers and final reservations as
+artifacts.
+
+The mobility subsystem comprises (1) immutable contract, quote, evidence, and
+signature records; (2) deterministic pricing and admission rules; (3) a
+generated-module F* proof checker; (4) an in-memory protocol store with
+injected clock, locks, and replay set; (5) REST endpoints for the deterministic
+demonstration; and (6) the A2A provider handler. The normal TMF921 routes and
+the earlier cloud-purchasing example remain unchanged.
+
+The demonstration at \texttt{/mobility/} renders two agent swimlanes, the
+application and A2A state, exact terms and hashes, evidence reuse, and the
+final reservation. The UI executes the same API methods tested by the
+evaluation; it does not carry precomputed success data. Revisions have distinct
+task identifiers but a common context identifier.
+
+Four implementation details limit accidental authority:
+\begin{itemize}
+\item the checked-offer union has a private constructor;
+\item accepted proof metadata and offer identifiers are rechecked before
+commit rather than trusted from a client view;
+\item amendments mark old tasks superseded before the new revision can be
+accepted; and
+\item capacity and budget are consumed inside the same commit critical
+section, after all semantic, signature, freshness, and replay checks.
+\end{itemize}
+
+The prototype is intentionally in memory so its logic is inspectable. A
+production implementation would replace the store with a serializable
+database transaction, store signatures in a durable replay ledger, and use an
+HSM-backed signer. Those substitutions do not change the dependent interfaces,
+but they are required for fault-tolerant deployment.
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+We ask three questions. \textbf{RQ1:} Does the protocol accept the worked
+agreement and reject malformed, stale, unauthorized, expired, tampered, and
+replayed variants? \textbf{RQ2:} Which guarantees arise in the four comparison
+lanes? \textbf{RQ3:} What is the in-process cost of checking and committing the
+three-revision scenario?
+
+\subsection{Method}
+
+The evaluation runner performs five warmups and 30 measured runs. Every run
+creates a fresh store and key pair, constructs revision 1, amends it to 60
+vehicles, adds priority authority, invokes the real F* checker for revision 3,
+creates both signatures, and atomically commits. Timing spans the in-process
+domain path, proof process launch, and commit; it excludes HTTP transport,
+browser rendering, and any language model. The environment is the local
+Windows/.NET 10 development host, so the result is a prototype latency rather
+than a city-scale capacity claim.
+
+Results are generated into a frozen JSON manifest rather than transcribed by
+hand. The manifest records all 30 samples, checker/model identifiers,
+correctness rows, A2A operation coverage, and source artifacts. The test suite
+contains 59 tests total, 11 mobility-specific; the latter exercise pricing,
+infeasible terms, amendment dependencies, missing authority, real F*, proof
+rejection, expiry, state ordering, and eight simultaneous commit calls.
+
+The comparison lanes are:
+\begin{description}
+\item[Shape.] JSON Schema Draft 2020-12 checks representation, required fields,
+primitive types, and local nonnegative bounds.
+\item[Procedural.] F\# admission checks the current terms but represents the
+result as ordinary host control flow.
+\item[OPA.] Rego checks the provider policy projection, including capacity,
+safety, and the mandate rule.
+\item[F*.] The full lane requires exact evidence subjects, price, freshness,
+provider identity, consumer acceptance, task binding, and one-time atomic
+commit before the checked capability is consumable.
+\end{description}
+The first three lanes could be extended to implement these additional checks.
+The comparison describes the implemented boundaries, not a limit on their
+computational expressiveness.
+
+\subsection{Correctness and Attack Cases}
+
+Table~\ref{tab:matrix} reports the generated matrix. The valid priority
+agreement is accepted by all lanes. Shape validation accepts every adversarial
+case because each is well-formed JSON. Procedural and OPA lanes reject the
+term and policy violations that they implement. Only the full lane rejects
+cross-revision evidence, cryptographic tampering, cross-transaction
+acceptance, expiry, and duplicate concurrent commit at the checked authority
+boundary.
+
+\begin{table}[t]
+\centering
+\caption{Observed acceptance by implemented lane. A check means accepted;
+adversarial rows should be rejected.}
+\label{tab:matrix}
+\small
+\begin{tabularx}{\textwidth}{Xcccc}
+\toprule
+Case & Schema & F\# & OPA & F* agreement \\
+\midrule
+Valid priority agreement & \checkmark & \checkmark & \checkmark & \checkmark \\
+Vehicle over capacity & \checkmark & -- & -- & -- \\
+Emergency preemption disabled & \checkmark & -- & -- & -- \\
+Priority without city mandate & \checkmark & \checkmark & -- & -- \\
+Stale budget from prior quote & \checkmark & \checkmark & \checkmark & -- \\
+Tampered provider envelope & \checkmark & \checkmark & \checkmark & -- \\
+Cross-transaction acceptance & \checkmark & \checkmark & \checkmark & -- \\
+Expired offer & \checkmark & \checkmark & \checkmark & -- \\
+Duplicate/concurrent commit & \checkmark & \checkmark & \checkmark & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The dependency tests also confirm Table~\ref{tab:evidence}. In revision 2,
+safety is reused from revision 1 while capacity, quote, and budget are fresh.
+In revision 3, capacity, quote, and budget are reused from revision 2; safety
+and city mandate are fresh. The quote remains exactly \$8,720. Attempting
+priority without a mandate is rejected before offer issuance.
+
+The concurrency test submits eight commit calls for one accepted task. Exactly
+one returns a reservation. The remaining capacity is 40 vehicles and committed
+budget is exactly 632,000 cents in the 40-vehicle test, showing that neither
+resource was consumed twice. A subsequent ordinary duplicate receives an
+already-committed error.
+
+\subsection{Latency}
+
+All 30 measured runs succeeded. Table~\ref{tab:latency} reports values directly
+from the manifest. Median end-to-end in-process latency was 501.4 ms and the
+95th percentile was 518.2 ms. The narrow 492.4--525.2-ms range indicates that
+F* process launch and verification dominate this small prototype, rather than
+the record construction, hashing, signing, or state transitions.
+
+\begin{table}[t]
+\centering
+\caption{Three-revision proof-check-and-commit latency (30 measured runs after
+five warmups).}
+\label{tab:latency}
+\begin{tabular}{lrrrrr}
+\toprule
+Successful & Minimum & Median & P95 & Maximum & Unit \\
+\midrule
+30/30 & 492.4 & 501.4 & 518.2 & 525.2 & ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This subsecond result is suitable for a human-paced negotiation demonstrator,
+but it is not evidence that per-packet or safety-critical vehicle control
+should invoke an SMT solver. The proof occurs at contract negotiation time;
+the committed reservation can be enforced by ordinary real-time network
+mechanisms afterward. Production systems can cache the stable model, use
+proof certificates, run checkers in a pool, or verify offline when their
+latency requirements differ.
+
+\section{Related Work}
+
+\subsection{Agent Interaction and Commitments}
+
+Agent communication languages distinguish transport syntax from the social
+meaning of an interaction \cite{singh_acl}. Commitment protocols model who is
+accountable to whom for which condition and support alignment across agents
+\cite{chopra_commitment}. Our work shares this concern but targets an
+executable service transaction: the commitment content is a dependently typed
+mobility contract, and A2A tasks carry the negotiation. The contribution is
+not a new general social-semantics logic; it is the bridge from standard agent
+messages to a checked, cryptographically bound, atomically consumable service
+capability.
+
+A2A defines interoperable Agent Cards, tasks, messages, artifacts, and protocol
+bindings \cite{a2a_spec}. The extension here is an application profile over
+those primitives. It leaves discovery and task management standard while
+making offer composition and acceptance precise. Multi-agent LLM work such as
+Confucius demonstrates intent-driven collaboration in network management
+\cite{confucius}; our design narrows the authority of generative components by
+placing deterministic proof and signing after intent translation.
+
+\subsection{Intent and Smart-City Infrastructure}
+
+RFC 9315 separates declarative intent from implementation mechanisms
+\cite{rfc9315}. TMF921 operationalizes negotiation between intent owner and
+handler \cite{tmf921}. We retain that separation: the fleet owns the desired
+outcome and CivicLink determines whether it can produce a checked offer. The
+agreement envelope adds proof, principal identity, evidence dependencies, and
+mutual acceptance rather than changing the intent's meaning.
+
+Smart-city and vehicular-network literature addresses heterogeneous IoT
+resources, communications constraints, and urban services
+\cite{zanella_smart_cities,boban_v2x}. Our case does not propose a new radio
+scheduler. It treats a bounded capacity model as authoritative input to a
+city-scale transaction and asks how two administrative agents can agree on
+the exact service that the scheduler will later enforce.
+
+\subsection{Validation, Policy, and Proof-Carrying Artifacts}
+
+JSON Schema describes valid JSON instances \cite{json_schema}. OPA/Rego
+separates policy decisions from application code \cite{opa}. Both are used in
+our comparison and are valuable. Dependent types address a different failure
+mode: after a check succeeds, can a consumer substitute other data while
+retaining the apparent authority of the result? Indexing the result by its
+inputs makes that substitution a type mismatch.
+
+Proof-carrying code lets a producer accompany code with a proof that a
+consumer can check against a safety policy \cite{necula_pcc}. Our generated
+module is analogous at an application boundary: the provider-side host emits
+a closed proof artifact for one business offer. Unlike classic PCC, the
+artifact is combined with remote-principal signatures, expiry, replay state,
+and transactional commit because a service agreement is both a semantic and
+an identity-bearing act.
+
+\section{Discussion and Limitations}
+
+\paragraph{Agreement is layered.}
+The type system proves contract and composition propositions. ES256 associates
+payloads with principals. A clock makes evidence current. Locks make resource
+consumption atomic. A2A supplies interoperable lifecycle and transport.
+Calling any one of these ``the agreement'' would hide the relevant TCB; the
+prototype therefore exposes each layer in the API and proof metadata.
+
+\paragraph{Host adapters remain trusted.}
+F* receives Booleans representing successful cryptographic and authoritative
+host checks. A malicious adapter could assert \texttt{true}. Model hashes and
+closed generated modules make assumptions auditable but do not eliminate this
+trust. Future work can extract more canonicalization and digest construction
+from verified code, use formally analyzed crypto libraries, and obtain signed
+evidence directly from external authorities.
+
+\paragraph{The store is not durable.}
+Process failure loses keys, tasks, replay state, and reservations. The current
+critical section demonstrates the required atomic boundary only within one
+process. A city deployment requires a durable transaction, unique constraint
+on consumed acceptance signatures, idempotency record, replicated clock
+policy, and recovery protocol.
+
+\paragraph{The capacity model is synthetic and bounded.}
+Equation~\eqref{eq:radio} is useful for demonstrating dependent agreement but
+is not a validated RF model. Empirical corridor measurements, stochastic
+demand, handover, failure modes, and interaction with emergency services would
+be needed before an operational claim. This also limits external validity of
+the latency and correctness results.
+
+\paragraph{Conformance coverage is scoped.}
+The implementation supports Agent Card discovery and non-streaming send, get,
+list, and cancel operations. It deliberately does not support push
+notifications, streaming, multi-tenant routes, or external authentication.
+The ES256 domain envelope protects agreement messages but is not a complete
+A2A deployment security profile.
+
+\paragraph{Comparison lanes are implemented boundaries.}
+Procedural F\# and Rego can be expanded to carry immutable certificates,
+verify signatures, and force transactional consumers through sealed APIs.
+Doing so would move them toward the same architectural pattern. The advantage
+of F* is that the input-output relationship and construction obligation are
+checked in the interface; the evaluation does not assert exclusive
+expressiveness.
+
+\paragraph{From cloud purchasing to mobility.}
+The repository retains an earlier proof-checked cloud-purchasing case. That
+case shows the pattern's transferability, but it is not evidence of production
+generality. Mobility introduces a genuinely bilateral protocol, public-safety
+and municipal-authority evidence, explicit A2A task semantics, and dual
+signatures. Additional domains are needed to understand modeling cost and the
+limits of evidence projections.
+
+\section{Conclusion}
+
+Interoperable agents need more than mutually readable messages when their
+conversation allocates public infrastructure and money. The Metro City
+prototype makes one mobility agreement exact from discovery through commit.
+A2A provides standard task interaction; TMF921 carries the desired outcome;
+projection-indexed evidence supports principled amendment; ES256 identifies
+the principals and protected payload; and F* ensures that only a checked offer
+plus acceptance can inhabit the reservation interface.
+
+The result rejects stale and mixed evidence, wrong authority, message
+tampering, cross-transaction acceptance, expiry, replay, and duplicate
+concurrent commit in the implemented boundary. All 30 measured three-revision
+transactions completed in under 526 ms on the evaluation host. More
+importantly, the design states what those measurements exercise and what they
+do not: proof checking is one layer in an agreement TCB, not a substitute for
+cryptographic identity or durable transactions. This layered, explicit
+boundary offers a practical route from flexible agent conversation to
+auditable smart-city authority.
+
+\bibliographystyle{../ifs_2027/splncs04}
+\bibliography{csci2026_rtsc}
+
+\end{document}

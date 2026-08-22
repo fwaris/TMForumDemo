@@ -78,6 +78,12 @@ module AppPaths =
     [<Literal>]
     let DemoRoot = "/demo/"
 
+    [<Literal>]
+    let Mobility = "/mobility"
+
+    [<Literal>]
+    let MobilityRoot = "/mobility/"
+
 [<RequireQualifiedAccess>]
 module ApiRoutePaths =
     let intentItem (id: string) = $"{ApiRouteTemplates.IntentCollection}/{id}"
@@ -132,6 +138,8 @@ module ApiRouteCompatibility =
                || normalized = AppPaths.Health
                || normalized = AppPaths.Demo
                || normalized.StartsWith(AppPaths.DemoRoot)
+               || normalized = AppPaths.Mobility
+               || normalized.StartsWith(AppPaths.MobilityRoot)
                || normalized.StartsWith("/tmf-api/") then
                 Some(PathString(normalized))
             else

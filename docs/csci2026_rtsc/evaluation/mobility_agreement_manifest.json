@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-08-22T01:06:24.2048807+00:00",
+  "scenario": "Metro City Stadium District\u2013Central Transit Hub, revision 3",
+  "protocol": "A2A v1.0 HTTP\u002BJSON and JSON-RPC; TMF921 structured intent payload",
+  "extensionUri": "urn:tmforum-demo:a2a:proof-checked-mobility-agreement:v1",
+  "sdk": "A2A/A2A.AspNetCore 1.0.0-preview2",
+  "model": "VerifiedMobilityAgreement.fst",
+  "repetitions": {
+    "warmups": 5,
+    "measuredRuns": 30,
+    "acceptedRuns": 30,
+    "medianMilliseconds": 501.35645,
+    "p95Milliseconds": 518.247,
+    "minMilliseconds": 492.4178,
+    "maxMilliseconds": 525.2488,
+    "samplesMilliseconds": [
+      503.5637,
+      499.9956,
+      501.5449,
+      512.9334,
+      498.1367,
+      503.6374,
+      499.2128,
+      506.3848,
+      499.4239,
+      495.0103,
+      500.229,
+      496.3139,
+      510.2302,
+      503.4841,
+      503.1599,
+      500.4213,
+      502.412,
+      495.6762,
+      498.0398,
+      497.3662,
+      500.4949,
+      503.7688,
+      501.7129,
+      492.4178,
+      493.328,
+      508.1794,
+      501.5365,
+      525.2488,
+      501.1764,
+      518.247
+    ]
+  },
+  "correctness": [
+    {
+      "id": "valid-priority-agreement",
+      "threat": "none",
+      "expectedAccept": true,
+      "observed": {
+        "shape": true,
+        "procedural": true,
+        "opa": true,
+        "fstar": true
+      }
+    },
+    {
+      "id": "vehicle-over-capacity",
+      "threat": "infeasible terms",
+      "expectedAccept": false,
+      "observed": {
+        "shape": true,
+        "procedural": false,
+        "opa": false,
+        "fstar": false
+      }
+    },
+    {
+      "id": "emergency-preemption-disabled",
+      "threat": "unsafe policy",
+      "expectedAccept": false,
+      "observed": {
+        "shape": true,
+        "procedural": false,
+        "opa": false,
+        "fstar": false
+      }
+    },
+    {
+      "id": "priority-without-city-mandate",
+      "threat": "missing authority",
+      "expectedAccept": false,
+      "observed": {
+        "shape": true,
+        "procedural": true,
+        "opa": false,
+        "fstar": false
+      }
+    },
+    {
+      "id": "stale-budget-from-prior-quote",
+      "threat": "cross-revision evidence",
+      "expectedAccept": false,
+      "observed": {
+        "shape": true,
+        "procedural": true,
+        "opa": true,
+        "fstar": false
+      }
+    },
+    {
+      "id": "tampered-provider-envelope",
+      "threat": "message integrity",
+      "expectedAccept": false,
+      "observed": {
+        "shape": true,
+        "procedural": true,
+        "opa": true,
+        "fstar": false
+      }
+    },
+    {
+      "id": "cross-transaction-acceptance",
+      "threat": "identity substitution",
+      "expectedAccept": false,
+      "observed": {
+        "shape": true,
+        "procedural": true,
+        "opa": true,
+        "fstar": false
+      }
+    },
+    {
+      "id": "expired-offer",
+      "threat": "freshness",
+      "expectedAccept": false,
+      "observed": {
+        "shape": true,
+        "procedural": true,
+        "opa": true,
+        "fstar": false
+      }
+    },
+    {
+      "id": "duplicate-concurrent-commit",
+      "threat": "replay/race",
+      "expectedAccept": false,
+      "observed": {
+        "shape": true,
+        "procedural": true,
+        "opa": true,
+        "fstar": false
+      }
+    }
+  ],
+  "a2aConformance": {
+    "agentCard": true,
+    "cancelTask": true,
+    "getTask": true,
+    "listTasks": true,
+    "pushNotifications": false,
+    "sendMessage": true,
+    "streaming": false,
+    "taskStates": [
+      "submitted",
+      "working",
+      "input-required",
+      "completed",
+      "rejected",
+      "canceled"
+    ]
+  },
+  "sourceArtifacts": [
+    "Tmf921.IntentManagement.Api/FStar/Mobility/VerifiedMobilityAgreement.fst",
+    "Tmf921.IntentManagement.Api/MobilitySchemas/MobilityProposal.schema.json",
+    "Tmf921.IntentManagement.Api/MobilityPolicies/mobility.rego",
+    "Tmf921.IntentManagement.Api.Tests/MobilityAgreementTests.fs"
+  ]
+}

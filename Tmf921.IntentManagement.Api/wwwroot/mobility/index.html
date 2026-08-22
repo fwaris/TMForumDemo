@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Metro City · Proof-Checked Mobility Agreement</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">M</span><span>Metro City Agreement Lab</span></a>
+    <div class="protocol"><span class="pulse"></span>A2A v1.0 · TMF921 · F*</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Synthetic stadium-event corridor</p>
+        <h1>An agreement two agents can trust.</h1>
+        <p class="lede">The Fleet Agent asks. CivicLink proves what it can promise. Only the exact, mutually signed offer can reserve connectivity.</p>
+      </div>
+      <aside class="route-card">
+        <span>Service corridor</span>
+        <strong>Stadium District</strong>
+        <div class="route-line"><i></i><i></i><i></i></div>
+        <strong>Central Transit Hub</strong>
+        <small>Four-hour assured service window</small>
+      </aside>
+    </section>
+
+    <section class="control-panel">
+      <div class="steps" id="steps">
+        <button data-action="reset"><b>0</b> Reset scenario</button>
+        <button data-action="verify"><b>1</b> Verify offer</button>
+        <button data-action="vehicles"><b>2</b> Amend to 60 shuttles</button>
+        <button data-action="priority"><b>3</b> Add transit priority</button>
+        <button data-action="accept"><b>4</b> Sign acceptance</button>
+        <button class="commit" data-action="commit"><b>5</b> Commit reservation</button>
+      </div>
+      <p id="notice">Reset the scenario to begin.</p>
+    </section>
+
+    <section class="scoreboard" aria-label="Current agreement summary">
+      <article><span>Revision</span><strong id="revision">—</strong></article>
+      <article><span>Workflow state</span><strong id="state">—</strong></article>
+      <article><span>A2A task state</span><strong id="a2a">—</strong></article>
+      <article><span>Exact price</span><strong id="price">—</strong></article>
+      <article><span>Capacity remaining</span><strong id="capacity">—</strong></article>
+    </section>
+
+    <section class="workspace">
+      <div class="lane-head fleet"><span class="agent-icon">F</span><div><b>Metro City Fleet Agent</b><small>Consumer · intent owner</small></div></div>
+      <div class="lane-head provider"><span class="agent-icon">C</span><div><b>CivicLink Connectivity Agent</b><small>Provider · intent handler</small></div></div>
+      <div class="timeline" id="timeline"></div>
+    </section>
+
+    <section class="details">
+      <article class="contract-panel">
+        <div class="section-title"><div><p class="eyebrow">Exact contract</p><h2 id="contract-title">Waiting for an offer</h2></div><span class="status-badge" id="proof-badge">not checked</span></div>
+        <div class="terms" id="terms"></div>
+        <div class="digest"><span>Offer digest</span><code id="offer-digest">—</code></div>
+        <div class="digest"><span>F* module hash</span><code id="proof-digest">—</code></div>
+      </article>
+      <article class="evidence-panel">
+        <div class="section-title"><div><p class="eyebrow">Dependency graph</p><h2>Authoritative evidence</h2></div></div>
+        <div id="evidence" class="evidence-list"></div>
+        <p class="legend"><i class="reused"></i> reused unchanged <i class="fresh"></i> refreshed for this revision</p>
+      </article>
+    </section>
+
+    <section class="reservation" id="reservation" hidden>
+      <div class="seal">✓</div><div><p class="eyebrow">Committed once</p><h2>Connectivity reservation issued</h2><p id="reservation-text"></p></div>
+      <code id="reservation-id"></code>
+    </section>
+  </main>
+
+  <footer>All people, agencies, inventory, prices, and service commitments in this demonstration are synthetic.</footer>
+  <script src="app.js"></script>
+</body>
+</html>
